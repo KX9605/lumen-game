@@ -185,6 +185,27 @@ body[data-theme=bw] .tutboard{background:rgba(28,28,28,.85)}
 .tutbtn.spot{border-color:var(--accent);background:rgba(201,184,255,.2);box-shadow:0 0 24px rgba(201,184,255,.55)}
 .tutstat{text-align:center;font-size:13px;color:var(--accent);font-weight:600;margin-bottom:10px;min-height:18px}
 .tutbadge{width:64px;height:64px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(201,184,255,.16);border:1px solid var(--accent);box-shadow:0 0 28px rgba(201,184,255,.4);color:var(--gold);font-size:28px}
+.hd-l{display:flex;align-items:center;gap:10px;min-width:0}
+.avbtn{width:48px;height:48px;min-width:48px;min-height:48px;border-radius:50%;background:rgba(201,184,255,.12);border:1px solid var(--line);color:var(--ink);font:700 16px var(--font);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 0 18px rgba(201,184,255,.18);transition:transform .15s,border-color .15s}
+.avbtn.user{border-color:var(--accent);background:rgba(201,184,255,.22);box-shadow:0 0 22px rgba(201,184,255,.38)}
+.avbtn:active{transform:scale(.94)}
+.avbtn svg{width:22px;height:22px}
+.mtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mtab{min-height:48px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim);font:600 14px var(--font);cursor:pointer}
+.mtab.on{background:rgba(201,184,255,.18);border-color:var(--accent);color:var(--ink)}
+.mfield{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.mfield label{font-size:12px;font-weight:600;color:var(--dim)}
+.minp,.mta{width:100%;min-height:48px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:400 16px var(--font);outline:none;-webkit-user-select:text;user-select:text}
+.mta{min-height:92px;font-size:13px;font-family:ui-monospace,monospace;resize:vertical}
+.minp:focus,.mta:focus{border-color:var(--accent);box-shadow:0 0 16px rgba(201,184,255,.22)}
+.merr{min-height:18px;font-size:13px;color:#ffb4c8;margin:0 0 10px}
+.pcard{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line);margin-bottom:14px}
+.pbadge{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(201,184,255,.22);border:1px solid var(--accent);font:700 20px var(--font);color:var(--ink);flex:none}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.pstat{padding:10px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:center}
+.pstat b{display:block;font-size:16px}.pstat small{font-size:11px;color:var(--dim)}
+.mdetails{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.mact2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -204,6 +225,7 @@ body[data-theme=bw] .tutboard{background:rgba(28,28,28,.85)}
 <div id="scr"></div>
 <div id="surveyOv" class="mov" role="dialog" aria-modal="true" aria-label="Welcome Survey"></div>
 <div id="tutOv" class="mov" role="dialog" aria-modal="true" aria-label="Interactive Tutorial"></div>
+<div id="accOv" class="mov" role="dialog" aria-modal="true" aria-label="Account and Profile"></div>
 <div id="win"><div class="card"><h2 id="wt">All lit</h2><div class="stars" id="ws"><b>★</b><b>★</b><b>★</b></div><div id="wm"></div><div id="wc"></div><button id="next">Next level</button></div></div>
 
 <script>
@@ -985,6 +1007,103 @@ if(ov)ov.onclick=e=>{
 return Object.freeze({open,close,tapTile,doUndo,doHint,html,isOpen:()=>openState,step:()=>step,tiles:()=>tiles});
 })();
 
+/* ===== MODULE: ACCOUNT (signup, login, guest profile, JSON save export/import; communicates via Bus; reads/writes SAVE via lumenState) ===== */
+const Account=(()=>{
+const ov=$("accOv");
+let tab="signup",err="",openState=false,showBackup=false,backupText="";
+const hpw=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const snap=()=>{const d=lumenState.get();return{lvl:d.lvl,stars:{...d.stars},coins:d.coins,theme:d.theme,owned:[...d.owned],surveyDone:d.surveyDone,survey:{...d.survey},tutorialDone:d.tutorialDone,music:d.music,fx:d.fx,haptics:d.haptics,reduce:d.reduce}};
+function syncActive(){
+ const a=SAVE.account;if(a.mode!=="user"||!a.email)return;
+ const rec=SAVE.accounts[a.email];if(!rec)return;
+ rec.snap=snap();lumenState.save();
+}
+function signUp({username,email,password}){
+ const u=String(username||"").trim(),em=String(email||"").trim().toLowerCase(),pw=String(password||"");
+ if(u.length<2)return{ok:false,error:"Username must be at least 2 characters."};
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return{ok:false,error:"Enter a valid email address."};
+ if(pw.length<6)return{ok:false,error:"Password must be at least 6 characters."};
+ if(SAVE.accounts[em])return{ok:false,error:"An account with this email already exists."};
+ const createdAt=new Date().toISOString();
+ SAVE.accounts[em]={username:u,email:em,pw:hpw(pw),createdAt,snap:snap()};
+ SAVE.account={mode:"user",username:u,email:em,createdAt};
+ lumenState.save();Bus.emit("account:changed");
+ return{ok:true};
+}
+function logIn({identifier,password}){
+ const id=String(identifier||"").trim().toLowerCase(),pw=String(password||"");
+ if(!id||!pw)return{ok:false,error:"Enter your email/username and password."};
+ const rec=SAVE.accounts[id]||Object.values(SAVE.accounts).find(r=>String(r.username||"").toLowerCase()===id);
+ if(!rec||rec.pw!==hpw(pw))return{ok:false,error:"Invalid credentials. Please check and try again."};
+ const s=rec.snap||{};
+ Object.assign(SAVE,lumenState.sanitize(Object.assign({},SAVE,s,{account:{mode:"user",username:rec.username,email:rec.email,createdAt:rec.createdAt},accounts:SAVE.accounts})));
+ lumenState.save();Bus.emit("account:changed");
+ return{ok:true};
+}
+function signOut(){
+ syncActive();
+ SAVE.account={mode:"guest",username:"Guest",email:"",createdAt:""};
+ lumenState.save();Bus.emit("account:changed");
+}
+function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+(b|0),0)}
+function html(){
+ const isUser=SAVE.account.mode==="user";
+ const closeBtn=`<button class="mskip" data-aa="close" aria-label="Close account modal">Close</button>`;
+ const backupSec=`<div class="mdetails"><div style="font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px">Save Backup (JSON)</div><div class="mact2"><button class="msec" data-aa="export">Export JSON</button><button class="msec" data-aa="togglebk">${showBackup?"Hide Import":"Import JSON"}</button></div>${showBackup?`<div style="margin-top:10px"><textarea id="accBk" class="mta" aria-label="Save backup JSON" placeholder="Paste Lumen JSON backup here...">${esc(backupText)}</textarea><div class="mact2"><label class="msec" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer">Choose File<input id="accFile" type="file" accept=".json,application/json" style="display:none"></label><button class="pri" style="min-height:48px;padding:10px 14px;font-size:14px" data-aa="import">Load Backup</button></div></div>`:""}</div>`;
+ if(isUser){
+  const init=esc((SAVE.account.username||"U").slice(0,1).toUpperCase());
+  const prefTag=SAVE.surveyDone&&SAVE.survey.reason?`<div style="font-size:12px;color:var(--accent);margin-top:4px">${esc(SAVE.survey.reason)} \u00B7 ${esc(SAVE.survey.pace||"calm")}</div>`:"";
+  return`<div class="mcard"><div class="mtop"><strong style="font-size:14px;color:var(--accent)">Player Profile</strong>${closeBtn}</div><div class="pcard"><div class="pbadge">${init}</div><div style="min-width:0"><div style="font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis">${esc(SAVE.account.username)}</div><div style="font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis">${esc(SAVE.account.email)}</div>${prefTag}</div></div><div class="pstats"><div class="pstat"><b>${SAVE.lvl}</b><small>Level</small></div><div class="pstat"><b>${totalStars()}</b><small>Stars</small></div><div class="pstat"><b>${SAVE.coins}</b><small>Coins</small></div></div>${err?`<div class="merr">${esc(err)}</div>`:""}<div class="mact"><button class="msec" style="flex:1" data-aa="signout">Sign Out to Guest</button></div>${backupSec}</div>`;
+ }
+ const tabs=`<div class="mtabs"><button class="mtab${tab==="signup"?" on":""}" data-aa="tab:signup">Sign Up</button><button class="mtab${tab==="login"?" on":""}" data-aa="tab:login">Log In</button></div>`;
+ const form=tab==="signup"
+  ?`<div class="mfield"><label for="accUser">Username</label><input id="accUser" class="minp" type="text" autocomplete="username" placeholder="Choose a name"></div><div class="mfield"><label for="accEmail">Email</label><input id="accEmail" class="minp" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="mfield"><label for="accPass">Password</label><input id="accPass" class="minp" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="merr">${esc(err)}</div><div class="mact"><button class="pri" data-aa="submit:signup">Create Account</button></div>`
+  :`<div class="mfield"><label for="accId">Email or Username</label><input id="accId" class="minp" type="text" autocomplete="username" placeholder="you@example.com"></div><div class="mfield"><label for="accPass">Password</label><input id="accPass" class="minp" type="password" autocomplete="current-password" placeholder="Your password"></div><div class="merr">${esc(err)}</div><div class="mact"><button class="pri" data-aa="submit:login">Log In</button></div>`;
+ return`<div class="mcard"><div class="mtop"><strong style="font-size:14px;color:var(--accent)">Guest Profile</strong>${closeBtn}</div><h2 class="mtitle">${tab==="signup"?"Save Your Progress":"Welcome Back"}</h2><p class="msub">Play free as a guest anytime, or create a local profile to keep stats and preferences.</p>${tabs}${form}<div style="margin-top:10px"><button class="msec" style="width:100%" data-aa="guest">Continue as Guest</button></div>${backupSec}</div>`;
+}
+function render(){
+ if(!ov)return;ov.innerHTML=html();
+ const f=$("accFile");
+ if(f)f.onchange=ev=>{const file=ev.target.files&&ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{backupText=String(r.result||"");const ta=$("accBk");if(ta)ta.value=backupText};r.readAsText(file)};
+}
+function open(mode){
+ if(!CFG.features.accountWall&&mode!=="force")return false;
+ err="";if(mode==="login"||mode==="signup")tab=mode;
+ openState=true;render();if(ov)ov.classList.add("on");return true;
+}
+function close(){openState=false;err="";if(ov){ov.classList.remove("on");ov.innerHTML=""}return true}
+if(ov)ov.onclick=e=>{
+ const b=e.target.closest("[data-aa]");if(!b)return;
+ const a=b.dataset.aa;audio();
+ if(a==="close"||a==="guest"){close();return}
+ if(a.startsWith("tab:")){tab=a.slice(4);err="";render();return}
+ if(a==="signout"){signOut();Bus.emit("toast","Signed out to Guest");render();return}
+ if(a==="togglebk"){showBackup=!showBackup;if(showBackup&&!backupText)backupText=lumenState.exportBackup();render();return}
+ if(a==="export"){
+  backupText=lumenState.exportBackup();showBackup=true;
+  try{const blob=new Blob([backupText],{type:"application/json"}),url=URL.createObjectURL(blob),lk=document.createElement("a");lk.href=url;lk.download="lumen-save-backup.json";document.body.appendChild(lk);lk.click();lk.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(ex){}
+  Bus.emit("toast","JSON save exported");render();return;
+ }
+ if(a==="import"){
+  const ta=$("accBk"),raw=ta?ta.value:backupText,res=lumenState.importBackup(raw);
+  if(!res.ok){err=res.error;render();return}
+  err="";Theme.set(SAVE.theme);Bus.emit("account:changed");Bus.emit("toast","Save backup restored");render();return;
+ }
+ if(a==="submit:signup"){
+  const r=signUp({username:$("accUser")?.value,email:$("accEmail")?.value,password:$("accPass")?.value});
+  if(!r.ok){err=r.error;render();return}
+  err="";Bus.emit("toast","Account created");render();return;
+ }
+ if(a==="submit:login"){
+  const r=logIn({identifier:$("accId")?.value,password:$("accPass")?.value});
+  if(!r.ok){err=r.error;render();return}
+  err="";Theme.set(SAVE.theme);Bus.emit("toast","Welcome back, "+SAVE.account.username);render();return;
+ }
+};
+return Object.freeze({open,close,signUp,logIn,signOut,syncActive,html,isOpen:()=>openState});
+})();
+
 /* ===== MODULE: SCREENS (menu pages: home, levels grid, shop, settings, zen setup, developer; reads SAVE and other modules, talks through the Bus, never touches the board) ===== */
 const Screens=(()=>{
 const el=$("scr");let cur="",zc=5,zr=6;
@@ -1000,11 +1119,11 @@ const setOf=l=>SETS.find(s=>l>=s[1]&&l<=s[2])||SETS[3];
 const done=s=>{let n=0;for(let l=s[1];l<=s[2];l++)if(SAVE.stars[l]>0)n++;return n};
 const open=l=>l<=Math.max(1,SAVE.lvl)||Dev.preview();
 const PG={
- home:()=>{const hr=new Date().getHours(),first=!Object.keys(SAVE.stars).length&&SAVE.lvl<=1,gr=first?"Welcome to Lumen":hr<5?"Still up?":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening",L=Math.max(1,SAVE.lvl),s=setOf(L),dn=done(s),n=s[2]-s[1]+1;
-  return`<div class="home"><div class="hcol"><div class="hd"><span class="gr">${gr}</span>${coins()}</div><div class="main"><div class="pvw"><canvas id="pv" class="pv" aria-label="Preview of level ${L}"></canvas></div></div><div class="lbl"><b>Level ${L}</b><span>${s[0]}</span></div><div class="dots" role="img" aria-label="${dn} of ${n} levels completed in ${s[0]}">${Array.from({length:n},(_,i)=>`<i class="${i<dn?"on":i===dn?"cu":""}"></i>`).join("")}</div><button class="pri" data-a="continue"><b>${first?"START":"CONTINUE"} \u25B6</b><small>Level ${L}</small></button><div class="trio"><button data-a="go:zen">${svg(ICO.leaf)}<span>Zen<small>No timer</small></span></button><button data-a="daily">${svg(ICO.cal)}<span>Daily<small>Soon</small></span></button><button data-a="watchad">${svg(ICO.gift)}<span>Free coins<small>+${CFG.econ.ad}</small></span></button></div></div></div>`+nav("home")},
+ home:()=>{const hr=new Date().getHours(),first=!Object.keys(SAVE.stars).length&&SAVE.lvl<=1,isUser=SAVE.account.mode==="user",gr=first?"Welcome to Lumen":(isUser?"Hi, "+SAVE.account.username:(hr<5?"Still up?":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening")),L=Math.max(1,SAVE.lvl),s=setOf(L),dn=done(s),n=s[2]-s[1]+1,av=CFG.features.accountWall?`<button class="avbtn${isUser?" user":""}" data-a="account" aria-label="${isUser?"Account: "+SAVE.account.username:"Account profile"}">${isUser?SAVE.account.username.slice(0,1).toUpperCase():svg(ICO.user)}</button>`:"";
+  return`<div class="home"><div class="hcol"><div class="hd"><div class="hd-l">${av}<span class="gr">${gr}</span></div>${coins()}</div><div class="main"><div class="pvw"><canvas id="pv" class="pv" aria-label="Preview of level ${L}"></canvas></div></div><div class="lbl"><b>Level ${L}</b><span>${s[0]}</span></div><div class="dots" role="img" aria-label="${dn} of ${n} levels completed in ${s[0]}">${Array.from({length:n},(_,i)=>`<i class="${i<dn?"on":i===dn?"cu":""}"></i>`).join("")}</div><button class="pri" data-a="continue"><b>${first?"START":"CONTINUE"} \u25B6</b><small>Level ${L}</small></button><div class="trio"><button data-a="go:zen">${svg(ICO.leaf)}<span>Zen<small>No timer</small></span></button><button data-a="daily">${svg(ICO.cal)}<span>Daily<small>Soon</small></span></button><button data-a="watchad">${svg(ICO.gift)}<span>Free coins<small>+${CFG.econ.ad}</small></span></button></div></div></div>`+nav("home")},
  levels:()=>`<div class="lvh"><button class="bk2" data-a="go:home" aria-label="Back to Home">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><h2>Levels</h2>${coins("lc")}</div>`+SETS.map(([nm,a,b])=>`<div class="set"><b>${nm}</b><span>${done([nm,a,b])} of ${b-a+1} completed</span></div><div class="lg">`+Array.from({length:b-a+1},(_,i)=>{const l=a+i,s=SAVE.stars[l]|0,op=open(l);return`<button class="ln${op?"":" lk"}${l===Math.max(1,SAVE.lvl)?" cu":""}" data-a="lvl:${l}" aria-label="Level ${l}${op?"":", locked"}">${l}${op?`<small>${[1,2,3].map(k=>`<i class="${k<=s?"on":""}">\u2605</i>`).join("")}</small>`:`<small class="pl">${svg(ICO.lock)}</small>`}</button>`}).join("")+`</div>`).join("")+nav("levels"),
  shop:()=>`<h2 class="h">Shop</h2>${coins("in")}`+Shop.items().map(it=>`<button class="row" data-a="buy:${it.id}"><span>${it.name}<small>${it.kind==="theme"?(it.active?"In use":it.owned?"Owned, tap to use":"Theme"):"Pack"}</small></span><b>${it.kind==="theme"&&it.owned?"":it.price}</b></button>`).join("")+`<button class="row" data-a="watchad"><span>Watch an ad<small>${Ads.left()} left today</small></span><b>+${CFG.econ.ad}</b></button>`+nav("shop"),
-  settings:()=>`<h2 class="h">Settings</h2>${tg("music","Music")}${tg("fx","Sound effects")}${tg("haptics","Vibration")}${tg("reduce","Reduce motion")}${CFG.features.tutorial?'<button class="row" data-a="tutorial"><span>How to play<small>Replay interactive tutorial</small></span><b>Play</b></button>':'<div class="row">How to play<small>Tap tiles to rotate</small></div>'}${CFG.dev?'<button class="row" data-a="go:dev">Developer tools<small>On</small></button>':""}<div class="row">Version<small>${CFG.version}</small></div>`+nav("settings"),
+  settings:()=>`<h2 class="h">Settings</h2>${CFG.features.accountWall?`<button class="row" data-a="account"><span>Account<small>${SAVE.account.mode==="user"?SAVE.account.username+" ("+SAVE.account.email+")":"Guest profile \u00B7 tap to sign in"}</small></span><b>${SAVE.account.mode==="user"?"Profile":"Sign In"}</b></button>`:""}${tg("music","Music")}${tg("fx","Sound effects")}${tg("haptics","Vibration")}${tg("reduce","Reduce motion")}${CFG.features.tutorial?'<button class="row" data-a="tutorial"><span>How to play<small>Replay interactive tutorial</small></span><b>Play</b></button>':'<div class="row">How to play<small>Tap tiles to rotate</small></div>'}${CFG.dev?'<button class="row" data-a="go:dev">Developer tools<small>On</small></button>':""}<div class="row">Version<small>${CFG.version}</small></div>`+nav("settings"),
  zen:()=>`${back}<h2 class="h">Zen</h2><div class="tag">Unlimited hints and undos. No stars, no counting.</div><div class="row">Columns<span class="st"><button data-a="zen:c-">-</button><b>${zc}</b><button data-a="zen:c+">+</button></span></div><div class="row">Rows<span class="st"><button data-a="zen:r-">-</button><b>${zr}</b><button data-a="zen:r+">+</button></span></div><button class="pri" data-a="zen:go"><b>START</b><small>${zc} by ${zr}</small></button>`,
  dev:()=>back+Dev.html()
 };
@@ -1024,6 +1143,7 @@ const route=e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;co
   if(k==="c-")zc=Math.max(3,zc-1);else if(k==="c+")zc=Math.min(7,zc+1);else if(k==="r-")zr=Math.max(4,zr-1);else zr=Math.min(9,zr+1);show("zen")}
  else if(a.startsWith("pref:")){Bus.emit("pref",a.slice(5));show("settings")}
  else if(a==="tutorial"){Bus.emit("tutorial:open",true)}
+ else if(a==="account"){Bus.emit("account:open")}
  else if(a==="sound"){Bus.emit("togglesound");show("settings")}
  else if(a.startsWith("dev:")){Bus.emit("devact",a.slice(4));if(a!=="dev:jump")show("dev")}};
 el.onclick=route;$("nav").onclick=route;
@@ -1053,7 +1173,7 @@ Bus.on("coins",()=>UI.hud());
 Bus.on("pref",k=>Prefs.toggle(k));
 Bus.on("fit",ok=>{$("rot").className=ok?"":"on"});
 Bus.on("screen",n=>{if(n)$("rot").className=""});
-document.addEventListener("keydown",e=>{if(Screens.current()||e.target.tagName==="INPUT"||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(k==="z")Bus.emit("undoreq");else if(k==="h")Bus.emit("hintreq");else if(k==="r")$("rst").click();else if(k==="escape")Bus.emit("home")});
+document.addEventListener("keydown",e=>{if(Screens.current()||Survey.isOpen()||Tutorial.isOpen()||Account.isOpen()||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(k==="z")Bus.emit("undoreq");else if(k==="h")Bus.emit("hintreq");else if(k==="r")$("rst").click();else if(k==="escape")Bus.emit("home")});
 Bus.on("shop",()=>{Screens.show("shop");Ambient.level(1)});
 Bus.on("undoreq",()=>{if(G.state!=="play")return;if(!G.zen&&Allowance.left("undo")<1){UI.toast("No undos left today");return}if(undo()){if(!G.zen)Allowance.use("undo");SFX.undo1();UI.hud()}});
 Bus.on("hintreq",()=>{if(G.state!=="play")return;if(!G.zen&&Allowance.left("hint")<1){UI.toast("No hints left today");return}const i=Hints.pick();if(i<0)return;if(!G.zen)Allowance.use("hint");Bus.emit("hint",i);SFX.hint1();UI.hud()});
@@ -1065,7 +1185,12 @@ Bus.on("buyreq",id=>UI.toast(Shop.buy(id)));
 Bus.on("survey:open",force=>Survey.open(!!force));
 Bus.on("survey:done",e=>{if(CFG.features.tutorial&&!SAVE.tutorialDone)Tutorial.open(true)});
 Bus.on("tutorial:open",force=>Tutorial.open(!!force));
-Bus.on("featureschanged",(k,v)=>{if(k==="survey"&&!v&&Survey.isOpen())Survey.close();if(k==="tutorial"&&!v&&Tutorial.isOpen())Tutorial.close(false)});
+Bus.on("account:open",mode=>Account.open(mode));
+Bus.on("account:changed",()=>{UI.snd();UI.hud();if(Screens.current())Screens.show(Screens.current())});
+Bus.on("won",()=>{Account.syncActive()});
+Bus.on("coins",()=>{Account.syncActive()});
+Bus.on("statechanged",()=>{Theme.set(SAVE.theme);UI.snd();UI.hud();if(Screens.current())Screens.show(Screens.current())});
+Bus.on("featureschanged",(k,v)=>{if(k==="survey"&&!v&&Survey.isOpen())Survey.close();if(k==="tutorial"&&!v&&Tutorial.isOpen())Tutorial.close(false);if(k==="accountWall"&&!v&&Account.isOpen())Account.close();if(Screens.current())Screens.show(Screens.current())});
 const unlockAudio=()=>{const c=audio();Ambient.start();if(c&&c.state==="running"){["pointerdown","touchend","keydown"].forEach(ev=>document.removeEventListener(ev,unlockAudio))}};
 ["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 
@@ -1163,6 +1288,7 @@ function runTests(){
  ok("lumenState: versioned backup export/import and feature flags work cleanly",(()=>{const bk=lumenState.exportBackup(),prev=lumenState.feature("survey");lumenState.setFeature("survey",!prev);const toggled=CFG.features.survey===!prev;const imp=lumenState.importBackup(bk);return toggled&&imp.ok&&CFG.features.survey===prev&&lumenState.version===2})());
  ok("survey: 3-step html renders, skip saves surveyDone, finish grants 50 coins only once",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const opened=Survey.open();const h1=Survey.html();Survey.finish(false);const c1=Wallet.get();Survey.open(true);Survey.finish(false);const c2=Wallet.get();const done=SAVE.surveyDone&&SAVE.survey.reason&&SAVE.survey.pace&&SAVE.survey.audioChecked;lumenState.importBackup(bk);return opened&&h1.includes("What brings you to Lumen?")&&c1===50&&c2===50&&done})());
  ok("tutorial: interactive 3x3 board guides steps 1->2->3->4, Hint and Undo work, completion sets tutorialDone",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const op=Tutorial.open(true);const s1=Tutorial.step()===1;Tutorial.tapTile(3);const s2=Tutorial.step()===2;Tutorial.tapTile(2);const s3=Tutorial.step()===3;const hi=Tutorial.doHint();const un=Tutorial.doUndo();Tutorial.tapTile(2);Tutorial.tapTile(5);const s4=Tutorial.step()===4;Tutorial.close(true);const dn=SAVE.tutorialDone===true;lumenState.importBackup(bk);return op&&s1&&s2&&s3&&hi>=0&&un&&s4&&dn})());
+ ok("account: signup validates, persists profile/coins/lvl across signout and login, guest continues cleanly",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const bad=Account.signUp({username:"A",email:"bad",password:"123"}).ok===false;SAVE.coins=125;SAVE.lvl=4;const su=Account.signUp({username:"Krish",email:"krish@lumen.app",password:"secret99"});Account.signOut();const guestOk=SAVE.account.mode==="guest";SAVE.coins=0;SAVE.lvl=1;const li=Account.logIn({identifier:"krish@lumen.app",password:"secret99"});const restored=SAVE.account.mode==="user"&&SAVE.coins===125&&SAVE.lvl===4;lumenState.importBackup(bk);return bad&&su.ok&&guestOk&&li.ok&&restored})());
  return out;
 }
 function showTests(out){

@@ -7,3 +7,6 @@ Committed Pass 2 snapshot to Git.
 Pass 3 (Interactive Hands-On Tutorial): Added sealed TUTORIAL module with real playable 3x3 board, spotlight + animated hand cues (tap rotate, light bulbs, Hint & Undo), celebratory "You're Ready" card -> Level 1, and Settings replay button.
 Verified 52/52 tests pass in node run_tests.js and tested the full 3x3 tutorial flow end-to-end on mobile (390x844) + centered iPad layout (820x1180) with 0 console/page errors.
 Committed Pass 3 snapshot to Git.
+Pass 4 (Account Signup, Login & Guest Profile): Added sealed ACCOUNT module (Sign Up with validation, Log In, Continue as Guest, Player Profile card, JSON Save Export/Import) and Home header 48x48 avatar + Settings entry wired to CFG.features.accountWall.
+Verified 53/53 tests pass in node run_tests.js and tested Guest, validation, Sign Up, JSON Export, reload persistence, Sign Out, and Log In on mobile (390x844) + centered iPad layout (820x1180) with 0 console/page errors.
+Committed Pass 4 snapshot to Git.
