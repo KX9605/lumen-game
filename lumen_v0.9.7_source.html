@@ -205,17 +205,84 @@ html{-webkit-text-size-adjust:100%}*{-webkit-touch-callout:none}
    ================================================== */
 
 /* ===== MODULE: CONFIG ===== */
-const CFG=Object.freeze({version:"0.9.7",tiers:Object.freeze([Object.freeze([3,4]),Object.freeze([4,5]),Object.freeze([5,6]),Object.freeze([6,7]),Object.freeze([6,8]),Object.freeze([7,9])]),perTier:4,pad:20,key:"lumen.v1",dev:true,plan:Object.freeze({from:21,span:59,wave:5,sizes:Object.freeze([Object.freeze([6,8]),Object.freeze([6,9]),Object.freeze([7,8]),Object.freeze([7,9])]),pStart:.45,pEnd:.1,pBreather:.62}),econ:Object.freeze({win:Object.freeze([10,15,20]),ad:30,adCap:5,hint:30,undo:10})});
+const DEFAULT_FEATURES=Object.freeze({survey:true,tutorial:true,accountWall:true,settingsAudioFeel:true,settingsVisualFeel:true,settingsOnboarding:true});
+const CFG=Object.freeze({version:"0.9.7",tiers:Object.freeze([Object.freeze([3,4]),Object.freeze([4,5]),Object.freeze([5,6]),Object.freeze([6,7]),Object.freeze([6,8]),Object.freeze([7,9])]),perTier:4,pad:20,key:"lumen.v1",dev:true,features:{...DEFAULT_FEATURES},plan:Object.freeze({from:21,span:59,wave:5,sizes:Object.freeze([Object.freeze([6,8]),Object.freeze([6,9]),Object.freeze([7,8]),Object.freeze([7,9])]),pStart:.45,pEnd:.1,pBreather:.62}),econ:Object.freeze({win:Object.freeze([10,15,20]),ad:30,adCap:5,hint:30,undo:10})});
 const HP=Math.PI/2,DX=[0,1,0,-1],DY=[-1,0,1,0],$=id=>document.getElementById(id);
 const tierOf=l=>Math.min(Math.floor((l-1)/CFG.perTier),CFG.tiers.length-1);
 
-/* ===== MODULE: STORE ===== */
-const{SAVE,save,sanitize}=(()=>{
-const sanitize=r=>{const o=Object.assign({v:1,lvl:1,stars:{},mute:false,day:"",hints:3,undos:5,coins:0,theme:"midnight",owned:["midnight"],adDay:"",adN:0,music:true,fx:true,haptics:true,reduce:false},r&&typeof r==='object'?r:{});o.lvl=Math.max(1,o.lvl|0);if(!o.stars||typeof o.stars!=='object')o.stars={};o.mute=!!o.mute;o.day=String(o.day);o.hints=Math.max(0,o.hints|0);o.undos=Math.max(0,o.undos|0);o.coins=Math.max(0,o.coins|0);o.theme=String(o.theme)==="neon"?"midnight":String(o.theme);o.owned=Array.isArray(o.owned)?o.owned.map(x=>String(x)==="neon"?"midnight":String(x)):["midnight"];if(!o.owned.includes("midnight"))o.owned.push("midnight");o.adDay=String(o.adDay);o.adN=Math.max(0,o.adN|0);o.music=o.music!==false;o.fx=o.fx!==false;o.haptics=o.haptics!==false;o.reduce=!!o.reduce;return o};
+/* ===== MODULE: STORE & LUMENSTATE ===== */
+const{SAVE,save,sanitize,lumenState}=(()=>{
+const clamp=(v,lo,hi,fb)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,Math.round(n))):fb};
+const sanitize=r=>{
+  const src=r&&typeof r==='object'?r:{};
+  const o=Object.assign({v:2,lvl:1,stars:{},mute:false,day:"",hints:3,undos:5,coins:0,theme:"midnight",owned:["midnight"],adDay:"",adN:0,music:true,fx:true,haptics:true,reduce:false,musicVol:100,fxVol:100,glowIntensity:"standard",rotSpeed:"smooth",surveyDone:false,survey:{reason:"",pace:"",audioChecked:false},tutorialDone:false,account:{mode:"guest",username:"Guest",email:"",createdAt:""},accounts:{},features:{...DEFAULT_FEATURES}},src);
+  o.v=2;
+  o.lvl=Math.max(1,o.lvl|0);
+  if(!o.stars||typeof o.stars!=='object'||Array.isArray(o.stars))o.stars={};
+  o.mute=!!o.mute;o.day=String(o.day||"");
+  o.hints=Math.max(0,o.hints|0);o.undos=Math.max(0,o.undos|0);o.coins=Math.max(0,o.coins|0);
+  o.theme=String(o.theme)==="neon"?"midnight":String(o.theme||"midnight");
+  o.owned=Array.isArray(o.owned)?o.owned.map(x=>String(x)==="neon"?"midnight":String(x)):["midnight"];
+  if(!o.owned.includes("midnight"))o.owned.push("midnight");
+  o.adDay=String(o.adDay||"");o.adN=Math.max(0,o.adN|0);
+  o.music=o.music!==false;o.fx=o.fx!==false;o.haptics=o.haptics!==false;o.reduce=!!o.reduce;
+  o.musicVol=clamp(o.musicVol,0,100,100);o.fxVol=clamp(o.fxVol,0,100,100);
+  o.glowIntensity=["subtle","standard","vivid"].includes(o.glowIntensity)?o.glowIntensity:"standard";
+  o.rotSpeed=["snappy","smooth"].includes(o.rotSpeed)?o.rotSpeed:"smooth";
+  o.surveyDone=!!o.surveyDone;
+  const sv=o.survey&&typeof o.survey==='object'?o.survey:{};
+  o.survey={reason:String(sv.reason||""),pace:String(sv.pace||""),audioChecked:!!sv.audioChecked};
+  o.tutorialDone=!!o.tutorialDone;
+  const ac=o.account&&typeof o.account==='object'?o.account:{};
+  o.account={mode:ac.mode==="user"?"user":"guest",username:String(ac.username||"Guest").slice(0,32)||"Guest",email:String(ac.email||"").slice(0,80),createdAt:String(ac.createdAt||"")};
+  if(!o.accounts||typeof o.accounts!=='object'||Array.isArray(o.accounts))o.accounts={};
+  const ft={...DEFAULT_FEATURES};
+  if(o.features&&typeof o.features==='object')Object.keys(ft).forEach(k=>{if(k in o.features)ft[k]=!!o.features[k]});
+  o.features=ft;
+  return o;
+};
 let raw=null;try{raw=JSON.parse(localStorage.getItem(CFG.key))}catch(e){}
 const SAVE=sanitize(raw);
+Object.keys(DEFAULT_FEATURES).forEach(k=>{CFG.features[k]=!!SAVE.features[k]});
 const save=()=>{try{localStorage.setItem(CFG.key,JSON.stringify(SAVE))}catch(e){}};
-return Object.freeze({SAVE,save,sanitize});
+const syncFeatures=()=>{Object.keys(DEFAULT_FEATURES).forEach(k=>{CFG.features[k]=!!SAVE.features[k]})};
+const lumenState=Object.freeze({
+  version:2,
+  get:()=>SAVE,
+  save,
+  sanitize,
+  feature:k=>!!CFG.features[k],
+  setFeature:(k,val)=>{if(!(k in DEFAULT_FEATURES))return false;CFG.features[k]=!!val;SAVE.features[k]=!!val;save();if(typeof Bus!=="undefined")Bus.emit("featureschanged",k,!!val);return true},
+  resetFeatures:()=>{Object.assign(SAVE.features,DEFAULT_FEATURES);syncFeatures();save();if(typeof Bus!=="undefined")Bus.emit("featureschanged","*",true)},
+  exportBackup:()=>JSON.stringify({app:"Lumen",version:CFG.version,schema:2,exportedAt:new Date().toISOString(),data:SAVE},null,2),
+  importBackup:jsonStr=>{
+    try{
+      const parsed=JSON.parse(String(jsonStr||""));
+      const payload=parsed&&typeof parsed==='object'&&parsed.data?parsed.data:parsed;
+      if(!payload||typeof payload!=='object')return{ok:false,error:"Invalid backup format"};
+      const clean=sanitize(payload);
+      Object.keys(SAVE).forEach(k=>delete SAVE[k]);
+      Object.assign(SAVE,clean);
+      syncFeatures();save();
+      if(typeof Bus!=="undefined")Bus.emit("statechanged","import");
+      return{ok:true};
+    }catch(e){return{ok:false,error:"Could not parse JSON backup"}}
+  },
+  resetProgress:()=>{
+    SAVE.lvl=1;SAVE.stars={};SAVE.surveyDone=false;SAVE.tutorialDone=false;save();
+    if(typeof Bus!=="undefined")Bus.emit("statechanged","resetProgress");
+  },
+  wipeAll:()=>{
+    try{localStorage.removeItem(CFG.key)}catch(e){}
+    const clean=sanitize({});
+    Object.keys(SAVE).forEach(k=>delete SAVE[k]);
+    Object.assign(SAVE,clean);
+    syncFeatures();save();
+    if(typeof Bus!=="undefined")Bus.emit("statechanged","wipe");
+  }
+});
+if(typeof window!=="undefined")window.lumenState=lumenState;
+return Object.freeze({SAVE,save,sanitize,lumenState});
 })();
 
 /* ===== MODULE: GENERATOR (seeded, always solvable: grows a tree, then scrambles) ===== */
@@ -254,15 +321,16 @@ return Object.freeze({gen,plan,rng,deg,mrot});
 /* ===== MODULE: AUDIO ===== */
 const{audio,tone,note,SFX,buzz}=(()=>{
 let AC=null;
-function audio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
+function audio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC&&AC.state==="suspended"){const p=AC.resume();if(p&&typeof p.catch==="function")p.catch(()=>{})}}catch(e){}return AC}
 function tone(f,d=.18,type="sine",v=.12,when=0){
   if(SAVE.mute||!SAVE.fx)return;const c=audio();if(!c)return;
+  const vol=v*(Math.max(0,Math.min(100,SAVE.fxVol??100))/100);if(vol<=.0002)return;
   try{const t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.03)}catch(e){}
 }
 const PENT=[0,2,4,7,9],note=i=>261.63*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5))/12);
-const buzz=p=>{try{SAVE.haptics&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const buzz=p=>{try{if(!SAVE.haptics||!navigator.vibrate)return;if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;navigator.vibrate(p)}catch(e){}};
 /* Named sounds. Never edit a sound 1; add sound 2 and switch the call. */
 const SFX=Object.freeze({
  turn1:()=>tone(200+Math.random()*20,.07,"triangle",.07),
@@ -386,7 +454,7 @@ function nodePass(a,now){
     circ(r,`hsl(${BH},${100*TS}%,82%)`);ctx.beginPath();ctx.arc(0,0,ts*(.18+.3*p),0,6.283);ctx.lineWidth=ts*.03;ctx.strokeStyle=`hsla(190,${100*TS}%,78%,${(1-p)*.6})`;ctx.stroke();
   }
 }
-function draw(now,over){const _t=Theme.get();TS=_t.sat;UH=_t.u;BH=_t.b;
+function draw(now,over){if(!G.C||!G.R)return;const _t=Theme.get();TS=_t.sat;UH=_t.u;BH=_t.b;
   ctx.globalCompositeOperation="source-over";ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   ctx.globalCompositeOperation="lighter";
   
@@ -589,7 +657,7 @@ function start(){
  g=c.createGain();g.gain.value=0;const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;g.connect(lp);lp.connect(c.destination);
  [110,164.81,220,261.63,329.63].forEach((f,i)=>{const o=c.createOscillator(),og=c.createGain(),l=c.createOscillator(),lg=c.createGain();
   o.frequency.value=f*(i%2?1.002:1);og.gain.value=.18;l.frequency.value=.05+i*.03;lg.gain.value=.12;l.connect(lg);lg.connect(og.gain);o.connect(og);og.connect(g);o.start();l.start()});
- g.gain.linearRampToValueAtTime(BASE*lvl,c.currentTime+4);
+ g.gain.linearRampToValueAtTime(BASE*lvl*(Math.max(0,Math.min(100,SAVE.musicVol??100))/100),c.currentTime+4);
  const next=()=>{bell();setTimeout(next,9000+Math.random()*5000)};setTimeout(next,5000);
 }
 function bell(){
@@ -598,8 +666,8 @@ function bell(){
  b.gain.setValueAtTime(0,c.currentTime);b.gain.linearRampToValueAtTime(.05,c.currentTime+.05);b.gain.exponentialRampToValueAtTime(.0001,c.currentTime+4);
  o.connect(b);b.connect(c.destination);o.start();o.stop(c.currentTime+4.2);
 }
-function level(v){lvl=v;if(on&&g){const c=audio();g.gain.cancelScheduledValues(c.currentTime);g.gain.linearRampToValueAtTime((SAVE.mute||!SAVE.music)?0:BASE*lvl,c.currentTime+1.5)}}
-function sync(){if(SAVE.mute||!SAVE.music){if(g){const c=audio();g.gain.cancelScheduledValues(c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+.3)}}else if(!on)start();else level(lvl)}
+function level(v){lvl=v;if(on&&g){const c=audio();if(!c)return;const mv=Math.max(0,Math.min(100,SAVE.musicVol??100))/100;g.gain.cancelScheduledValues(c.currentTime);g.gain.linearRampToValueAtTime((SAVE.mute||!SAVE.music)?0:BASE*lvl*mv,c.currentTime+1.5)}}
+function sync(){if(SAVE.mute||!SAVE.music){if(g){const c=audio();if(!c)return;g.gain.cancelScheduledValues(c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+.3)}}else if(!on)start();else level(lvl)}
 return Object.freeze({start,level,sync});
 })();
 
@@ -725,7 +793,8 @@ Bus.on("needhint",()=>UI.toast("Stuck? The hint button will point the way."));
 Bus.on("watchad",()=>{if(Ads.left()<1){UI.toast("No ads left today");return}audio();Ads.watch()});
 Bus.on("adreward",()=>{Wallet.add(CFG.econ.ad);UI.toast("+"+CFG.econ.ad+" coins")});
 Bus.on("buyreq",id=>UI.toast(Shop.buy(id)));
-document.addEventListener("pointerdown",()=>{audio();Ambient.start()},{once:true});
+const unlockAudio=()=>{const c=audio();Ambient.start();if(c&&c.state==="running"){["pointerdown","touchend","keydown"].forEach(ev=>document.removeEventListener(ev,unlockAudio))}};
+["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 
 /* ===== MODULE: TESTS (open the game link with #test at the end) ===== */
 function runTests(){
@@ -818,6 +887,7 @@ function runTests(){
  ok("layout: the board fits and tiles stay tappable (at least 32 px) on phones, tablets and desktops, every board size",(()=>{const D=[[320,568],[360,640],[390,844],[412,915],[430,932],[768,1024],[820,1180],[1024,1366],[1180,820],[1366,768],[1440,900],[1920,1080]],S=[[3,4],[4,5],[5,6],[6,7],[6,8],[6,9],[7,8],[7,9]];for(const[w,hh]of D)for(const[c,r]of S){const f=Render.fit(w,hh,110,114,c,r,20);if(f.ts*c>w||f.ts*r>hh-224+1||f.ox<0||f.oy<109||f.ts<32)return false}return true})());
  ok("layout: a phone turned sideways with the biggest board shows the turn-upright hint instead of tiny tiles",Render.fit(844,390,110,114,7,9,20).ok===false&&Render.fit(390,844,110,114,7,9,20).ok===true);
  ok("layout: big screens get bigger tiles than small ones for the same board",Render.fit(1920,1080,110,114,3,4,20).ts>Render.fit(390,844,110,114,3,4,20).ts);
+ ok("lumenState: versioned backup export/import and feature flags work cleanly",(()=>{const bk=lumenState.exportBackup(),prev=lumenState.feature("survey");lumenState.setFeature("survey",!prev);const toggled=CFG.features.survey===!prev;const imp=lumenState.importBackup(bk);return toggled&&imp.ok&&CFG.features.survey===prev&&lumenState.version===2})());
  return out;
 }
 function showTests(out){
