@@ -1,3 +1,6 @@
 Pass 1 (Codebase Audit & Safe Modular Foundation): Audited all modules, fixed mobile WebAudio unlock + null AudioContext guards + user-activation guard on navigator.vibrate, and added unified versioned lumenState + mutable CFG.features flags in lumen_v0.9.7_source.html.
 Verified 50/50 tests pass in node run_tests.js and checked mobile (390x844) + iPad (820x1180) in browser preview with 0 console/page errors.
 Created GEMINI.md with permanent preservation, theme inheritance, 48px+ touch, and feature-flag rules.
+Pass 2 (First-Launch Download Survey): Added sealed SURVEY module with 3-step Midnight-styled modal (Reason, Pace, Audio & Haptics check + one-time +50 Welcome Coins), Skip option, and CFG.features.survey flag.
+Verified 51/51 tests pass in node run_tests.js and tested Step 1->3->Claim (+50 coins, persists across reload) on mobile (390x844) + Skip flow on iPad (820x1180) with 0 console/page errors.
+Committed Pass 2 snapshot to Git.

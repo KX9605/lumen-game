@@ -146,6 +146,31 @@ html{-webkit-text-size-adjust:100%}*{-webkit-touch-callout:none}
 #scr{background:linear-gradient(180deg,#1A0B2E 0%,#26113F 55%,#2E1A55 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
 .lvh,.set,.lg{max-width:440px}
 @media (min-width:700px){.pvw{width:min(60vw,calc(100vh - 400px),480px);width:min(60vw,calc(100dvh - 400px),480px)}}
+button,input,select,[role="switch"]{touch-action:manipulation}
+.mov{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(180deg,rgba(26,11,46,.92) 0%,rgba(38,17,63,.94) 55%,rgba(46,26,85,.95) 100%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow-y:auto}
+.mov.on{display:grid}
+body[data-theme=bw] .mov{background:linear-gradient(180deg,rgba(16,16,16,.95),rgba(0,0,0,.97))}
+.mcard{width:min(100%,420px);border-radius:30px;padding:24px 20px 22px;background:linear-gradient(160deg,rgba(201,184,255,.14),rgba(42,26,68,.94));border:1px solid var(--line);box-shadow:0 0 44px rgba(201,184,255,.18);color:var(--ink)}
+body[data-theme=bw] .mcard{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(20,20,20,.96));box-shadow:0 0 32px rgba(255,255,255,.12)}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.msteps{display:flex;gap:8px;align-items:center}
+.msteps i{width:24px;height:6px;border-radius:999px;background:rgba(255,255,255,.16);transition:background .2s,box-shadow .2s}
+.msteps i.on{background:var(--accent);box-shadow:0 0 12px rgba(201,184,255,.75)}
+.mskip{min-width:48px;min-height:48px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim);font:600 13px var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.mtitle{font-size:24px;font-weight:700;margin:0 0 6px;line-height:1.2}
+.msub{font-size:14px;color:var(--dim);font-weight:300;margin:0 0 18px;line-height:1.4}
+.mopts{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.mopt{width:100%;min-height:56px;padding:13px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:600 15px var(--font);text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background .15s,border-color .15s,box-shadow .15s}
+.mopt small{display:block;font-size:12px;font-weight:300;color:var(--dim);margin-top:2px}
+.mopt.on{background:rgba(201,184,255,.16);border-color:var(--accent);box-shadow:0 0 22px rgba(201,184,255,.22)}
+.mopt .mdot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+.mopt.on .mdot{border-color:var(--accent);background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.mbonus{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.35);color:var(--gold);font:600 14px var(--font);margin:4px 0 16px}
+body[data-theme=bw] .mbonus{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3)}
+.mact{display:flex;gap:10px;align-items:center}
+.msec{min-width:86px;min-height:52px;padding:0 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:600 15px var(--font);cursor:pointer}
+.mcard .pri{width:100%;min-height:54px;padding:14px 20px;font-size:16px;border-radius:20px;flex:1}
+.mcard .row{width:100%;min-height:52px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -163,6 +188,7 @@ html{-webkit-text-size-adjust:100%}*{-webkit-touch-callout:none}
 <div id="rot">Turn your device upright for the best view</div>
 <div id="toast"></div>
 <div id="scr"></div>
+<div id="surveyOv" class="mov" role="dialog" aria-modal="true" aria-label="Welcome Survey"></div>
 <div id="win"><div class="card"><h2 id="wt">All lit</h2><div class="stars" id="ws"><b>★</b><b>★</b><b>★</b></div><div id="wm"></div><div id="wc"></div><button id="next">Next level</button></div></div>
 
 <script>
@@ -215,7 +241,7 @@ const{SAVE,save,sanitize,lumenState}=(()=>{
 const clamp=(v,lo,hi,fb)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,Math.round(n))):fb};
 const sanitize=r=>{
   const src=r&&typeof r==='object'?r:{};
-  const o=Object.assign({v:2,lvl:1,stars:{},mute:false,day:"",hints:3,undos:5,coins:0,theme:"midnight",owned:["midnight"],adDay:"",adN:0,music:true,fx:true,haptics:true,reduce:false,musicVol:100,fxVol:100,glowIntensity:"standard",rotSpeed:"smooth",surveyDone:false,survey:{reason:"",pace:"",audioChecked:false},tutorialDone:false,account:{mode:"guest",username:"Guest",email:"",createdAt:""},accounts:{},features:{...DEFAULT_FEATURES}},src);
+  const o=Object.assign({v:2,lvl:1,stars:{},mute:false,day:"",hints:3,undos:5,coins:0,theme:"midnight",owned:["midnight"],adDay:"",adN:0,music:true,fx:true,haptics:true,reduce:false,musicVol:100,fxVol:100,glowIntensity:"standard",rotSpeed:"smooth",surveyDone:false,survey:{reason:"",pace:"",audioChecked:false,bonusClaimed:false},tutorialDone:false,account:{mode:"guest",username:"Guest",email:"",createdAt:""},accounts:{},features:{...DEFAULT_FEATURES}},src);
   o.v=2;
   o.lvl=Math.max(1,o.lvl|0);
   if(!o.stars||typeof o.stars!=='object'||Array.isArray(o.stars))o.stars={};
@@ -231,7 +257,7 @@ const sanitize=r=>{
   o.rotSpeed=["snappy","smooth"].includes(o.rotSpeed)?o.rotSpeed:"smooth";
   o.surveyDone=!!o.surveyDone;
   const sv=o.survey&&typeof o.survey==='object'?o.survey:{};
-  o.survey={reason:String(sv.reason||""),pace:String(sv.pace||""),audioChecked:!!sv.audioChecked};
+  o.survey={reason:String(sv.reason||""),pace:String(sv.pace||""),audioChecked:!!sv.audioChecked,bonusClaimed:!!sv.bonusClaimed};
   o.tutorialDone=!!o.tutorialDone;
   const ac=o.account&&typeof o.account==='object'?o.account:{};
   o.account={mode:ac.mode==="user"?"user":"guest",username:String(ac.username||"Guest").slice(0,32)||"Guest",email:String(ac.email||"").slice(0,80),createdAt:String(ac.createdAt||"")};
@@ -717,6 +743,67 @@ let rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{cons
 return Object.freeze({mount,lit});
 })();
 
+/* ===== MODULE: SURVEY (3-step first-launch welcome survey; communicates via Bus; reads/writes SAVE via lumenState) ===== */
+const Survey=(()=>{
+const ov=$("surveyOv");
+const REASONS=[
+  {id:"relax",title:"Relax & Unwind",sub:"Soft lights, calm pace"},
+  {id:"brain",title:"Brain Training",sub:"Sharp spatial logic"},
+  {id:"daily",title:"Quick Daily Break",sub:"Short, satisfying boards"}
+];
+const PACES=[
+  {id:"calm",title:"Calm & Untimed",sub:"Focus on flow, no pressure"},
+  {id:"stars",title:"Star Chaser",sub:"Aim for 3-star minimums"}
+];
+let step=1,reason="",pace="",openState=false;
+const html=()=>{
+  const dots=[1,2,3].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("");
+  const top=`<div class="mtop"><div class="msteps" aria-label="Step ${step} of 3">${dots}</div><button class="mskip" data-sa="skip" aria-label="Skip welcome survey">Skip</button></div>`;
+  if(step===1){
+    const opts=REASONS.map(r=>`<button class="mopt${reason===r.id?" on":""}" data-sa="reason:${r.id}" aria-pressed="${reason===r.id}"><span>${r.title}<small>${r.sub}</small></span><span class="mdot"></span></button>`).join("");
+    return`<div class="mcard">${top}<h2 class="mtitle">What brings you to Lumen?</h2><p class="msub">A quick 3-step setup to match your mood.</p><div class="mopts">${opts}</div><div class="mact"><button class="pri" data-sa="next" ${reason?"":"disabled"} style="${reason?"":"opacity:.45"}">Continue</button></div></div>`;
+  }
+  if(step===2){
+    const opts=PACES.map(p=>`<button class="mopt${pace===p.id?" on":""}" data-sa="pace:${p.id}" aria-pressed="${pace===p.id}"><span>${p.title}<small>${p.sub}</small></span><span class="mdot"></span></button>`).join("");
+    return`<div class="mcard">${top}<h2 class="mtitle">Preferred puzzle pace?</h2><p class="msub">You can switch between campaign and Zen anytime.</p><div class="mopts">${opts}</div><div class="mact"><button class="msec" data-sa="back">Back</button><button class="pri" data-sa="next" ${pace?"":"disabled"} style="${pace?"":"opacity:.45"}">Continue</button></div></div>`;
+  }
+  const tg=(k,label)=>`<button class="row" data-sa="pref:${k}" role="switch" aria-checked="${!!SAVE[k]}"><span>${label}</span><span class="sw${SAVE[k]?" on":""}"></span></button>`;
+  const bonus=SAVE.survey.bonusClaimed
+    ?`<div class="mbonus"><span class="cdot"></span><span>Welcome bonus claimed (+50 coins)</span></div>`
+    :`<div class="mbonus"><span class="cdot"></span><span>+50 Welcome Coins on finish</span></div>`;
+  const cta=SAVE.survey.bonusClaimed?"Save & Continue":"Claim +50 Coins & Play";
+  return`<div class="mcard">${top}<h2 class="mtitle">Audio & Haptics Check</h2><p class="msub">Tap any row to test your sound and feel.</p>${tg("music","Ambient Music")}${tg("fx","Sound Effects")}${tg("haptics","Haptics / Vibration")}${bonus}<div class="mact"><button class="msec" data-sa="back">Back</button><button class="pri" data-sa="finish">${cta}</button></div></div>`;
+};
+const render=()=>{if(ov)ov.innerHTML=html()};
+function open(force){
+  if(!force&&(!CFG.features.survey||SAVE.surveyDone))return false;
+  step=1;reason=SAVE.survey.reason||"relax";pace=SAVE.survey.pace||"calm";openState=true;
+  render();if(ov)ov.classList.add("on");
+  Bus.emit("survey:opened");return true;
+}
+function close(){openState=false;if(ov){ov.classList.remove("on");ov.innerHTML=""}return true}
+function finish(skipped){
+  const hadBonus=!!SAVE.survey.bonusClaimed;
+  SAVE.survey={reason:reason||SAVE.survey.reason||"relax",pace:pace||SAVE.survey.pace||"calm",audioChecked:!skipped,bonusClaimed:hadBonus||!skipped};
+  SAVE.surveyDone=true;lumenState.save();
+  if(!skipped&&!hadBonus){Wallet.add(50);Bus.emit("toast","+50 Welcome Coins")}
+  close();
+  Bus.emit("survey:done",{skipped:!!skipped});
+}
+if(ov)ov.onclick=e=>{
+  const b=e.target.closest("[data-sa]");if(!b||b.disabled)return;
+  const a=b.dataset.sa;audio();
+  if(a==="skip"){finish(true);return}
+  if(a.startsWith("reason:")){reason=a.slice(7);SFX.toggle1();buzz(8);render();return}
+  if(a.startsWith("pace:")){pace=a.slice(5);SFX.toggle1();buzz(8);render();return}
+  if(a.startsWith("pref:")){Bus.emit("pref",a.slice(5));SFX.toggle1();buzz(10);render();return}
+  if(a==="back"){step=Math.max(1,step-1);render();return}
+  if(a==="next"){step=Math.min(3,step+1);SFX.toggle1();render();return}
+  if(a==="finish"){finish(false);return}
+};
+return Object.freeze({open,close,finish,html,isOpen:()=>openState,step:()=>step});
+})();
+
 /* ===== MODULE: SCREENS (menu pages: home, levels grid, shop, settings, zen setup, developer; reads SAVE and other modules, talks through the Bus, never touches the board) ===== */
 const Screens=(()=>{
 const el=$("scr");let cur="",zc=5,zr=6;
@@ -793,6 +880,8 @@ Bus.on("needhint",()=>UI.toast("Stuck? The hint button will point the way."));
 Bus.on("watchad",()=>{if(Ads.left()<1){UI.toast("No ads left today");return}audio();Ads.watch()});
 Bus.on("adreward",()=>{Wallet.add(CFG.econ.ad);UI.toast("+"+CFG.econ.ad+" coins")});
 Bus.on("buyreq",id=>UI.toast(Shop.buy(id)));
+Bus.on("survey:open",force=>Survey.open(!!force));
+Bus.on("featureschanged",(k,v)=>{if(k==="survey"&&!v&&Survey.isOpen())Survey.close()});
 const unlockAudio=()=>{const c=audio();Ambient.start();if(c&&c.state==="running"){["pointerdown","touchend","keydown"].forEach(ev=>document.removeEventListener(ev,unlockAudio))}};
 ["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 
@@ -888,6 +977,7 @@ function runTests(){
  ok("layout: a phone turned sideways with the biggest board shows the turn-upright hint instead of tiny tiles",Render.fit(844,390,110,114,7,9,20).ok===false&&Render.fit(390,844,110,114,7,9,20).ok===true);
  ok("layout: big screens get bigger tiles than small ones for the same board",Render.fit(1920,1080,110,114,3,4,20).ts>Render.fit(390,844,110,114,3,4,20).ts);
  ok("lumenState: versioned backup export/import and feature flags work cleanly",(()=>{const bk=lumenState.exportBackup(),prev=lumenState.feature("survey");lumenState.setFeature("survey",!prev);const toggled=CFG.features.survey===!prev;const imp=lumenState.importBackup(bk);return toggled&&imp.ok&&CFG.features.survey===prev&&lumenState.version===2})());
+ ok("survey: 3-step html renders, skip saves surveyDone, finish grants 50 coins only once",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const opened=Survey.open();const h1=Survey.html();Survey.finish(false);const c1=Wallet.get();Survey.open(true);Survey.finish(false);const c2=Wallet.get();const done=SAVE.surveyDone&&SAVE.survey.reason&&SAVE.survey.pace&&SAVE.survey.audioChecked;lumenState.importBackup(bk);return opened&&h1.includes("What brings you to Lumen?")&&c1===50&&c2===50&&done})());
  return out;
 }
 function showTests(out){
@@ -900,7 +990,7 @@ function showTests(out){
 let last=0;
 function frame(t){const now=t/1000,dt=Math.min(now-last,.033);last=now;update(dt);FX.update(dt);NearMiss.update(dt);draw(now,FX.draw);requestAnimationFrame(frame)}
 if(location.hash==="#test")showTests(runTests());
-UI.snd();start(SAVE.lvl);Screens.show("home");requestAnimationFrame(frame);
+UI.snd();start(SAVE.lvl);Screens.show("home");if(location.hash!=="#test"&&CFG.features.survey&&!SAVE.surveyDone)Survey.open();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
