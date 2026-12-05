@@ -10,3 +10,6 @@ Committed Pass 3 snapshot to Git.
 Pass 4 (Account Signup, Login & Guest Profile): Added sealed ACCOUNT module (Sign Up with validation, Log In, Continue as Guest, Player Profile card, JSON Save Export/Import) and Home header 48x48 avatar + Settings entry wired to CFG.features.accountWall.
 Verified 53/53 tests pass in node run_tests.js and tested Guest, validation, Sign Up, JSON Export, reload persistence, Sign Out, and Log In on mobile (390x844) + centered iPad layout (820x1180) with 0 console/page errors.
 Committed Pass 4 snapshot to Git.
+Pass 5 (Comprehensive Settings & Experimentation Suite): Upgraded Settings with Audio & Feel (Master sound pill, Music/SFX volume sliders, Vibration), Visual & Motion Feel (Glow Intensity Subtle/Standard/Vivid + Tile Rotation Speed Snappy/Smooth wired to Render, Reduce motion), and Onboarding & Account (Tutorial, Survey, Account, Reset with inline confirmation), all wired to CFG.features.
+Verified 54/54 tests pass in node run_tests.js and tested all Settings controls & centered column alignment on mobile (390x844) + iPad (820x1180) with 0 console/page errors.
+Committed Pass 5 snapshot to Git.

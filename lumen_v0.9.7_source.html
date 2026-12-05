@@ -206,6 +206,19 @@ body[data-theme=bw] .tutboard{background:rgba(28,28,28,.85)}
 .pstat b{display:block;font-size:16px}.pstat small{font-size:11px;color:var(--dim)}
 .mdetails{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .mact2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#scr .h,#scr .sec,#scr .tag{width:min(100%,440px);align-self:center}
+#scr .row{width:min(100%,440px);min-height:52px}
+.ssec{width:min(100%,440px);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:16px 0 8px}
+.srowcard{width:min(100%,440px);padding:14px 18px;margin-bottom:10px;border-radius:18px;background:var(--glass);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.srtop{display:flex;justify-content:space-between;align-items:center;font:600 15px var(--font);color:var(--ink)}
+.srtop small{font-size:13px;font-weight:400;color:var(--dim)}
+.rng{width:100%;height:34px;accent-color:var(--accent);background:transparent;cursor:pointer}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.segb{flex:1;min-width:78px;min-height:48px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim);font:600 13px var(--font);cursor:pointer;text-align:center}
+.segb.on{background:rgba(201,184,255,.2);border-color:var(--accent);color:var(--ink);box-shadow:0 0 18px rgba(201,184,255,.22)}
+.pilltg{min-width:78px;min-height:48px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);font:700 13px var(--font);cursor:pointer}
+.pilltg.on{background:rgba(201,184,255,.24);border-color:var(--accent)}
+.danger{border-color:rgba(255,140,168,.35)!important;color:#ffd0dc!important}
 </style>
 </head>
 <body>
@@ -495,10 +508,11 @@ function bgPass(a){
   ctx.rotate(a.ang);ctx.lineCap="round";ctx.lineWidth=ts*.17;ctx.strokeStyle=`hsl(${UH},${40*TS}%,36%)`;arms(a);ctx.stroke();
 }
 function glowPass(a,now){
+  const gm=SAVE.glowIntensity==="subtle"?.55:SAVE.glowIntensity==="vivid"?1.45:1;
   const g=a.glow;if(g<.01)return;const h=a.hue,w=ts*.17;
   ctx.rotate(a.ang);ctx.lineCap="round";ctx.globalCompositeOperation="lighter";
-  [[2.8,.09],[1.7,.2],[.9,.95]].forEach(([k,al],j)=>{arms(a);ctx.lineWidth=w*k;ctx.strokeStyle=`hsla(${h},${100*TS}%,${j<2?58:74}%,${al*g})`;ctx.stroke()});
-  ctx.setLineDash([ts*.09,ts*.2]);ctx.lineDashOffset=-(Prefs.reduce()?0:now)*ts*.55;ctx.lineWidth=w*.28;ctx.lineCap="butt";ctx.strokeStyle=`rgba(255,255,255,${.75*g})`;
+  [[2.8,.09],[1.7,.2],[.9,.95]].forEach(([k,al],j)=>{arms(a);ctx.lineWidth=w*k;ctx.strokeStyle=`hsla(${h},${100*TS}%,${j<2?58:74}%,${Math.min(1,al*g*gm)})`;ctx.stroke()});
+  ctx.setLineDash([ts*.09,ts*.2]);ctx.lineDashOffset=-(Prefs.reduce()?0:now)*ts*.55;ctx.lineWidth=w*.28;ctx.lineCap="butt";ctx.strokeStyle=`rgba(255,255,255,${Math.min(1,.75*g)})`;
   for(let b=0;b<4;b++)if(a.m>>b&1){
     const rev=((b+a.turns)&3)===a.from,x=DX[b]*ts/2,y=DY[b]*ts/2;
     ctx.beginPath();if(rev){ctx.moveTo(x,y);ctx.lineTo(0,0)}else{ctx.moveTo(0,0);ctx.lineTo(x,y)}ctx.stroke();
@@ -506,14 +520,15 @@ function glowPass(a,now){
   ctx.setLineDash([]);
 }
 function nodePass(a,now){
+  const gm=SAVE.glowIntensity==="subtle"?.55:SAVE.glowIntensity==="vivid"?1.45:1;
   const g=a.glow;
   if(a.bulb){
     const r=ts*.17;circ(r,`hsl(${BH},${(30+60*g)*TS}%,${18+52*g}%)`);ctx.lineWidth=ts*.04;ctx.strokeStyle=`hsla(${BH},${90*TS}%,75%,${.35+.6*g})`;ctx.stroke();
-    if(g>.01){ctx.globalCompositeOperation="lighter";[[2.6,.07],[1.8,.14],[1.25,.28]].forEach(([k,al])=>circ(r*k,`hsla(${BH},${100*TS}%,60%,${al*g})`))}
+    if(g>.01){ctx.globalCompositeOperation="lighter";[[2.6,.07],[1.8,.14],[1.25,.28]].forEach(([k,al])=>circ(r*k,`hsla(${BH},${100*TS}%,60%,${Math.min(1,al*g*gm)})`))}
   }
   if(a.src){
     const r=ts*.14,p=(now%1.8)/1.8;ctx.globalCompositeOperation="lighter";
-    [[3,.08],[2,.16],[1.4,.3]].forEach(([k,al])=>circ(r*k,`hsla(${BH},${100*TS}%,65%,${al*(.5+.5*g)})`));
+    [[3,.08],[2,.16],[1.4,.3]].forEach(([k,al])=>circ(r*k,`hsla(${BH},${100*TS}%,65%,${Math.min(1,al*(.5+.5*g)*gm)})`));
     circ(r,`hsl(${BH},${100*TS}%,82%)`);ctx.beginPath();ctx.arc(0,0,ts*(.18+.3*p),0,6.283);ctx.lineWidth=ts*.03;ctx.strokeStyle=`hsla(190,${100*TS}%,78%,${(1-p)*.6})`;ctx.stroke();
   }
 }
@@ -537,8 +552,9 @@ function draw(now,over){if(!G.C||!G.R)return;const _t=Theme.get();TS=_t.sat;UH=_
   if(FL>0){ctx.fillStyle=`rgba(180,240,255,${FL*.16})`;ctx.fillRect(0,0,W,H)}
 }
 function update(dt){
+  const sp=SAVE.rotSpeed==="snappy"?420:260,dp=SAVE.rotSpeed==="snappy"?30:24;
   G.t.forEach(a=>{
-    const d=a.turns*HP-a.ang;a.av+=(d*260-a.av*24)*dt;a.ang+=a.av*dt;if(Prefs.reduce()){a.ang=a.turns*HP;a.av=0}
+    const d=a.turns*HP-a.ang;a.av+=(d*sp-a.av*dp)*dt;a.ang+=a.av*dt;if(Prefs.reduce()){a.ang=a.turns*HP;a.av=0}
     if(Math.abs(d)<.002&&Math.abs(a.av)<.03){a.ang=a.turns*HP;a.av=0}
     a.pop=Math.max(0,a.pop-dt*6);a.in+=Prefs.reduce()?9:dt;
     if(a.lit){if(!a.vl){a.vl=true;a.delay=Prefs.reduce()?0:a.dist*.05}a.hue=Theme.get().h0+Math.min(a.dist,24)*Theme.get().hs;if(a.delay>0)a.delay-=dt;else a.glow=Math.min(1,a.glow+dt*7)}else{a.vl=false;a.glow=Math.max(0,a.glow-dt*9)}
@@ -734,15 +750,18 @@ function sync(){if(SAVE.mute||!SAVE.music){if(g){const c=audio();if(!c)return;g.
 return Object.freeze({start,level,sync});
 })();
 
-/* ===== MODULE: PREFS (music, sound effects, vibration, reduce motion; owns SAVE.music, SAVE.fx, SAVE.haptics, SAVE.reduce; the in-game sound button is a separate master mute) ===== */
+/* ===== MODULE: PREFS (music, sound effects, vibration, reduce motion, volumes, glow, rotSpeed) ===== */
 const Prefs=(()=>{
 const KEYS=["music","fx","haptics","reduce"];
 const sys=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 const reduce=()=>!!SAVE.reduce||sys();
 const apply=()=>{document.body.classList.toggle("rm",reduce())};
 function toggle(k){if(!KEYS.includes(k))return false;SAVE[k]=!SAVE[k];save();apply();Bus.emit("soundchanged");Bus.emit("prefs");return SAVE[k]}
+function setVol(k,v){if(k!=="musicVol"&&k!=="fxVol")return false;SAVE[k]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));save();Bus.emit("soundchanged");Bus.emit("prefs");return SAVE[k]}
+function setGlow(v){if(!["subtle","standard","vivid"].includes(v))return false;SAVE.glowIntensity=v;save();Bus.emit("prefs");return v}
+function setRotSpeed(v){if(!["snappy","smooth"].includes(v))return false;SAVE.rotSpeed=v;save();Bus.emit("prefs");return v}
 apply();
-return Object.freeze({toggle,reduce,KEYS});
+return Object.freeze({toggle,setVol,setGlow,setRotSpeed,reduce,KEYS});
 })();
 
 /* ===== MODULE: PREVIEW (the living board on Home: the real Continue level, dim, with its own light wave running from the source; read only and never a spoiler) ===== */
@@ -1106,7 +1125,7 @@ return Object.freeze({open,close,signUp,logIn,signOut,syncActive,html,isOpen:()=
 
 /* ===== MODULE: SCREENS (menu pages: home, levels grid, shop, settings, zen setup, developer; reads SAVE and other modules, talks through the Bus, never touches the board) ===== */
 const Screens=(()=>{
-const el=$("scr");let cur="",zc=5,zr=6;
+const el=$("scr");let cur="",zc=5,zr=6,resetArm=false;
 const SETS=[["Beginner",1,20],["Intermediate",21,40],["Advanced",41,60],["Expert",61,80]];
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">'+p+'</svg>';
 const ICO={cal:'<path d="M4 7h16v13H4zM4 11h16M8 3v4M16 3v4"/>',leaf:'<path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14zM5 19l7-7"/>',gift:'<path d="M4 9h16v4H4zM6 13h12v8H6zM12 9v12M12 9c-3 0-4-4-1.5-4 2 0 1.5 4 1.5 4zM12 9c3 0 4-4 1.5-4-2 0-1.5 4-1.5 4z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',home:'<path d="M4 11l8-7 8 7v9H4z"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',shop:'<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
@@ -1123,7 +1142,14 @@ const PG={
   return`<div class="home"><div class="hcol"><div class="hd"><div class="hd-l">${av}<span class="gr">${gr}</span></div>${coins()}</div><div class="main"><div class="pvw"><canvas id="pv" class="pv" aria-label="Preview of level ${L}"></canvas></div></div><div class="lbl"><b>Level ${L}</b><span>${s[0]}</span></div><div class="dots" role="img" aria-label="${dn} of ${n} levels completed in ${s[0]}">${Array.from({length:n},(_,i)=>`<i class="${i<dn?"on":i===dn?"cu":""}"></i>`).join("")}</div><button class="pri" data-a="continue"><b>${first?"START":"CONTINUE"} \u25B6</b><small>Level ${L}</small></button><div class="trio"><button data-a="go:zen">${svg(ICO.leaf)}<span>Zen<small>No timer</small></span></button><button data-a="daily">${svg(ICO.cal)}<span>Daily<small>Soon</small></span></button><button data-a="watchad">${svg(ICO.gift)}<span>Free coins<small>+${CFG.econ.ad}</small></span></button></div></div></div>`+nav("home")},
  levels:()=>`<div class="lvh"><button class="bk2" data-a="go:home" aria-label="Back to Home">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><h2>Levels</h2>${coins("lc")}</div>`+SETS.map(([nm,a,b])=>`<div class="set"><b>${nm}</b><span>${done([nm,a,b])} of ${b-a+1} completed</span></div><div class="lg">`+Array.from({length:b-a+1},(_,i)=>{const l=a+i,s=SAVE.stars[l]|0,op=open(l);return`<button class="ln${op?"":" lk"}${l===Math.max(1,SAVE.lvl)?" cu":""}" data-a="lvl:${l}" aria-label="Level ${l}${op?"":", locked"}">${l}${op?`<small>${[1,2,3].map(k=>`<i class="${k<=s?"on":""}">\u2605</i>`).join("")}</small>`:`<small class="pl">${svg(ICO.lock)}</small>`}</button>`}).join("")+`</div>`).join("")+nav("levels"),
  shop:()=>`<h2 class="h">Shop</h2>${coins("in")}`+Shop.items().map(it=>`<button class="row" data-a="buy:${it.id}"><span>${it.name}<small>${it.kind==="theme"?(it.active?"In use":it.owned?"Owned, tap to use":"Theme"):"Pack"}</small></span><b>${it.kind==="theme"&&it.owned?"":it.price}</b></button>`).join("")+`<button class="row" data-a="watchad"><span>Watch an ad<small>${Ads.left()} left today</small></span><b>+${CFG.econ.ad}</b></button>`+nav("shop"),
-  settings:()=>`<h2 class="h">Settings</h2>${CFG.features.accountWall?`<button class="row" data-a="account"><span>Account<small>${SAVE.account.mode==="user"?SAVE.account.username+" ("+SAVE.account.email+")":"Guest profile \u00B7 tap to sign in"}</small></span><b>${SAVE.account.mode==="user"?"Profile":"Sign In"}</b></button>`:""}${tg("music","Music")}${tg("fx","Sound effects")}${tg("haptics","Vibration")}${tg("reduce","Reduce motion")}${CFG.features.tutorial?'<button class="row" data-a="tutorial"><span>How to play<small>Replay interactive tutorial</small></span><b>Play</b></button>':'<div class="row">How to play<small>Tap tiles to rotate</small></div>'}${CFG.dev?'<button class="row" data-a="go:dev">Developer tools<small>On</small></button>':""}<div class="row">Version<small>${CFG.version}</small></div>`+nav("settings"),
+  settings:()=>{
+   const masterBtn=CFG.features.settingsAudioFeel?`<div class="row"><span>Master sound<small>${SAVE.mute?"All audio muted":"Active"}</small></span><button class="pilltg${SAVE.mute?"":" on"}" data-a="sound" aria-pressed="${!SAVE.mute}">${SAVE.mute?"Muted":"On"}</button></div>`:"";
+   const musicSl=CFG.features.settingsAudioFeel?`<div class="srowcard"><div class="srtop"><span>Ambient Music Volume</span><small id="mvLbl">${SAVE.musicVol}%</small></div><input class="rng" type="range" min="0" max="100" value="${SAVE.musicVol}" data-vol="musicVol" aria-label="Ambient Music Volume"></div>`:"";
+   const fxSl=CFG.features.settingsAudioFeel?`<div class="srowcard"><div class="srtop"><span>Tile SFX Volume</span><small id="fvLbl">${SAVE.fxVol}%</small></div><input class="rng" type="range" min="0" max="100" value="${SAVE.fxVol}" data-vol="fxVol" aria-label="Tile SFX Volume"></div>`:"";
+   const visSec=CFG.features.settingsVisualFeel?`<div class="ssec">Visual &amp; Motion Feel</div><div class="srowcard"><div class="srtop"><span>Glow Intensity</span><small>${SAVE.glowIntensity}</small></div><div class="seg">${[["subtle","Subtle"],["standard","Standard"],["vivid","Vivid"]].map(([id,lb])=>`<button class="segb${SAVE.glowIntensity===id?" on":""}" data-a="glow:${id}" aria-pressed="${SAVE.glowIntensity===id}">${lb}</button>`).join("")}</div></div><div class="srowcard"><div class="srtop"><span>Tile Rotation Speed</span><small>${SAVE.rotSpeed}</small></div><div class="seg">${[["snappy","Snappy"],["smooth","Smooth"]].map(([id,lb])=>`<button class="segb${SAVE.rotSpeed===id?" on":""}" data-a="rotspeed:${id}" aria-pressed="${SAVE.rotSpeed===id}">${lb}</button>`).join("")}</div></div>${tg("reduce","Reduce motion")}`:tg("reduce","Reduce motion");
+   const onbSec=CFG.features.settingsOnboarding?`<div class="ssec">Onboarding &amp; Account</div>${CFG.features.tutorial?'<button class="row" data-a="tutorial"><span>How to play<small>Replay interactive tutorial</small></span><b>Play</b></button>':""}${CFG.features.survey?'<button class="row" data-a="survey"><span>Welcome Survey<small>Re-open onboarding preferences</small></span><b>Open</b></button>':""}${CFG.features.accountWall?`<button class="row" data-a="account"><span>Account Profile<small>${SAVE.account.mode==="user"?SAVE.account.username+" ("+SAVE.account.email+")":"Guest profile \u00B7 tap to sign in"}</small></span><b>${SAVE.account.mode==="user"?"Profile":"Sign In"}</b></button>${SAVE.account.mode==="user"?'<button class="row" data-a="signout"><span>Sign Out<small>Return to Guest profile</small></span><b>Sign Out</b></button>':""}`:""}${resetArm?`<div class="srowcard"><div class="srtop"><span>Reset all level progress &amp; stars?</span></div><div class="seg"><button class="segb" data-a="reset:cancel">Cancel</button><button class="segb danger" data-a="reset:confirm">Confirm Reset</button></div></div>`:`<button class="row danger" data-a="reset:arm"><span>Reset Game Progress<small>Clears levels and stars</small></span><b>Reset</b></button>`}`:"";
+   return`<h2 class="h">Settings</h2><div class="ssec">Audio &amp; Feel</div>${masterBtn}${tg("music","Music")}${musicSl}${tg("fx","Sound effects")}${fxSl}${tg("haptics","Vibration")}${visSec}${onbSec}<div class="ssec">System</div>${CFG.dev?'<button class="row" data-a="go:dev">Developer tools<small>On</small></button>':""}<div class="row">Version<small>${CFG.version}</small></div>`+nav("settings");
+  },
  zen:()=>`${back}<h2 class="h">Zen</h2><div class="tag">Unlimited hints and undos. No stars, no counting.</div><div class="row">Columns<span class="st"><button data-a="zen:c-">-</button><b>${zc}</b><button data-a="zen:c+">+</button></span></div><div class="row">Rows<span class="st"><button data-a="zen:r-">-</button><b>${zr}</b><button data-a="zen:r+">+</button></span></div><button class="pri" data-a="zen:go"><b>START</b><small>${zc} by ${zr}</small></button>`,
  dev:()=>back+Dev.html()
 };
@@ -1142,11 +1168,20 @@ const route=e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;co
   if(k==="go"){Bus.emit("play",1000+Math.floor(Math.random()*200000),[zc,zr]);return}
   if(k==="c-")zc=Math.max(3,zc-1);else if(k==="c+")zc=Math.min(7,zc+1);else if(k==="r-")zr=Math.max(4,zr-1);else zr=Math.min(9,zr+1);show("zen")}
  else if(a.startsWith("pref:")){Bus.emit("pref",a.slice(5));show("settings")}
+ else if(a.startsWith("glow:")){Prefs.setGlow(a.slice(5));show("settings")}
+ else if(a.startsWith("rotspeed:")){Prefs.setRotSpeed(a.slice(9));show("settings")}
  else if(a==="tutorial"){Bus.emit("tutorial:open",true)}
+ else if(a==="survey"){Bus.emit("survey:open",true)}
  else if(a==="account"){Bus.emit("account:open")}
+ else if(a==="signout"){Account.signOut();Bus.emit("toast","Signed out to Guest");show("settings")}
+ else if(a==="reset:arm"){resetArm=true;show("settings")}
+ else if(a==="reset:cancel"){resetArm=false;show("settings")}
+ else if(a==="reset:confirm"){resetArm=false;lumenState.resetProgress();start(1);Bus.emit("toast","Game progress reset");show("settings")}
  else if(a==="sound"){Bus.emit("togglesound");show("settings")}
  else if(a.startsWith("dev:")){Bus.emit("devact",a.slice(4));if(a!=="dev:jump")show("dev")}};
 el.onclick=route;$("nav").onclick=route;
+el.oninput=e=>{const r=e.target.closest("[data-vol]");if(!r)return;const k=r.dataset.vol,v=Prefs.setVol(k,r.value);const lbl=$(k==="musicVol"?"mvLbl":"fvLbl");if(lbl)lbl.textContent=v+"%"};
+el.onchange=e=>{const r=e.target.closest("[data-vol]");if(r&&r.dataset.vol==="fxVol"){audio();SFX.toggle1()}};
 Bus.on("coins",()=>{const e=$("cn");if(e)e.textContent=Wallet.get()});
 return Object.freeze({show,hide,current:()=>cur,html:n=>PG[n]()});
 })();
@@ -1289,6 +1324,7 @@ function runTests(){
  ok("survey: 3-step html renders, skip saves surveyDone, finish grants 50 coins only once",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const opened=Survey.open();const h1=Survey.html();Survey.finish(false);const c1=Wallet.get();Survey.open(true);Survey.finish(false);const c2=Wallet.get();const done=SAVE.surveyDone&&SAVE.survey.reason&&SAVE.survey.pace&&SAVE.survey.audioChecked;lumenState.importBackup(bk);return opened&&h1.includes("What brings you to Lumen?")&&c1===50&&c2===50&&done})());
  ok("tutorial: interactive 3x3 board guides steps 1->2->3->4, Hint and Undo work, completion sets tutorialDone",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const op=Tutorial.open(true);const s1=Tutorial.step()===1;Tutorial.tapTile(3);const s2=Tutorial.step()===2;Tutorial.tapTile(2);const s3=Tutorial.step()===3;const hi=Tutorial.doHint();const un=Tutorial.doUndo();Tutorial.tapTile(2);Tutorial.tapTile(5);const s4=Tutorial.step()===4;Tutorial.close(true);const dn=SAVE.tutorialDone===true;lumenState.importBackup(bk);return op&&s1&&s2&&s3&&hi>=0&&un&&s4&&dn})());
  ok("account: signup validates, persists profile/coins/lvl across signout and login, guest continues cleanly",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const bad=Account.signUp({username:"A",email:"bad",password:"123"}).ok===false;SAVE.coins=125;SAVE.lvl=4;const su=Account.signUp({username:"Krish",email:"krish@lumen.app",password:"secret99"});Account.signOut();const guestOk=SAVE.account.mode==="guest";SAVE.coins=0;SAVE.lvl=1;const li=Account.logIn({identifier:"krish@lumen.app",password:"secret99"});const restored=SAVE.account.mode==="user"&&SAVE.coins===125&&SAVE.lvl===4;lumenState.importBackup(bk);return bad&&su.ok&&guestOk&&li.ok&&restored})());
+ ok("settings: Audio & Feel, Visual & Motion Feel, and Onboarding & Account sections work cleanly",(()=>{const bk=lumenState.exportBackup();Prefs.setVol("musicVol",45);Prefs.setVol("fxVol",70);Prefs.setGlow("vivid");Prefs.setRotSpeed("snappy");const s=Screens.html("settings");const okAll=s.includes("Audio &amp; Feel")&&s.includes("Visual &amp; Motion Feel")&&s.includes("Onboarding &amp; Account")&&SAVE.musicVol===45&&SAVE.fxVol===70&&SAVE.glowIntensity==="vivid"&&SAVE.rotSpeed==="snappy";lumenState.importBackup(bk);return okAll})());
  return out;
 }
 function showTests(out){
