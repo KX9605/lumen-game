@@ -171,6 +171,20 @@ body[data-theme=bw] .mbonus{background:rgba(255,255,255,.08);border-color:rgba(2
 .msec{min-width:86px;min-height:52px;padding:0 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:600 15px var(--font);cursor:pointer}
 .mcard .pri{width:100%;min-height:54px;padding:14px 20px;font-size:16px;border-radius:20px;flex:1}
 .mcard .row{width:100%;min-height:52px;margin-bottom:10px}
+.tutboard{position:relative;width:min(74vw,288px);height:min(74vw,288px);margin:4px auto 14px;border-radius:22px;background:rgba(42,26,68,.55);border:1px solid var(--line);box-shadow:0 0 34px rgba(201,184,255,.16);overflow:hidden}
+body[data-theme=bw] .tutboard{background:rgba(28,28,28,.85)}
+#tutCv{position:static;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.tutcue{position:absolute;pointer-events:none;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:left .25s,top .25s,opacity .2s}
+.tutpulse{width:54px;height:54px;border-radius:16px;border:2px solid var(--accent);box-shadow:0 0 22px rgba(201,184,255,.7);animation:tpulse 1.4s ease-in-out infinite}
+.tuthand{width:28px;height:28px;color:#fff;filter:drop-shadow(0 0 10px rgba(201,184,255,.85));animation:thand 1.4s ease-in-out infinite;margin-top:-12px}
+@keyframes tpulse{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+@keyframes thand{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.tuttools{display:flex;justify-content:center;gap:14px;margin:0 0 14px}
+.tutbtn{min-width:112px;min-height:48px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);font:600 13px var(--font);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:box-shadow .2s,border-color .2s}
+.tutbtn svg{width:20px;height:20px}
+.tutbtn.spot{border-color:var(--accent);background:rgba(201,184,255,.2);box-shadow:0 0 24px rgba(201,184,255,.55)}
+.tutstat{text-align:center;font-size:13px;color:var(--accent);font-weight:600;margin-bottom:10px;min-height:18px}
+.tutbadge{width:64px;height:64px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(201,184,255,.16);border:1px solid var(--accent);box-shadow:0 0 28px rgba(201,184,255,.4);color:var(--gold);font-size:28px}
 </style>
 </head>
 <body>
@@ -189,6 +203,7 @@ body[data-theme=bw] .mbonus{background:rgba(255,255,255,.08);border-color:rgba(2
 <div id="toast"></div>
 <div id="scr"></div>
 <div id="surveyOv" class="mov" role="dialog" aria-modal="true" aria-label="Welcome Survey"></div>
+<div id="tutOv" class="mov" role="dialog" aria-modal="true" aria-label="Interactive Tutorial"></div>
 <div id="win"><div class="card"><h2 id="wt">All lit</h2><div class="stars" id="ws"><b>★</b><b>★</b><b>★</b></div><div id="wm"></div><div id="wc"></div><button id="next">Next level</button></div></div>
 
 <script>
@@ -804,6 +819,172 @@ if(ov)ov.onclick=e=>{
 return Object.freeze({open,close,finish,html,isOpen:()=>openState,step:()=>step});
 })();
 
+/* ===== MODULE: TUTORIAL (interactive 3x3 guided tutorial; communicates via Bus; never touches campaign G) ===== */
+const Tutorial=(()=>{
+const ov=$("tutOv");
+// Solved 3x3 spanning tree: idx 4 (center) is source (N+W=9). Bulbs: 0, 6, 7.
+const BASE=[
+ {m:2,per:4,src:false,bulb:true,s:0},
+ {m:14,per:4,src:false,bulb:false,s:0},
+ {m:12,per:4,src:false,bulb:false,s:3},
+ {m:6,per:4,src:false,bulb:false,s:3},
+ {m:9,per:4,src:true,bulb:false,s:0},
+ {m:5,per:2,src:false,bulb:false,s:1},
+ {m:1,per:4,src:false,bulb:true,s:0},
+ {m:2,per:4,src:false,bulb:true,s:0},
+ {m:9,per:4,src:false,bulb:false,s:0}
+];
+let tiles=[],hist=[],step=1,sub="tap",hintTile=-1,openState=false,rafId=0,lastT=0,undoneOnce=false,hintedOnce=false;
+const initBoard=()=>{
+ tiles=BASE.map(b=>({m:b.m,per:b.per,src:b.src,bulb:b.bulb,turns:b.s,ang:b.s*HP,av:0,lit:false,dist:0,from:-1,glow:0,hue:255}));
+ hist=[];hintTile=-1;undoneOnce=false;hintedOnce=false;
+ solveBoard();
+ tiles.forEach(t=>{if(t.lit)t.glow=1});
+};
+function solveBoard(){
+ tiles.forEach(a=>{a.nl=false});
+ const s=tiles.findIndex(a=>a.src),q=[s];
+ tiles[s].nl=true;tiles[s].dist=0;tiles[s].from=-1;
+ for(let i=0;i<q.length;i++){
+  const c=q[i],a=tiles[c],m=mrot(a.m,a.turns),cx=c%3,cy=(c/3)|0;
+  for(let d=0;d<4;d++){
+   if(!(m>>d&1))continue;
+   const x=cx+DX[d],y=cy+DY[d];if(x<0||y<0||x>=3||y>=3)continue;
+   const j=y*3+x,b=tiles[j];if(b.nl)continue;
+   if(mrot(b.m,b.turns)>>((d+2)&3)&1){b.nl=true;b.dist=a.dist+1;b.from=(d+2)&3;q.push(j)}
+  }
+ }
+ let n=0;tiles.forEach(a=>{if(a.nl)n++;a.lit=a.nl});
+ return n;
+}
+const wrongTiles=()=>{const w=[];tiles.forEach((a,i)=>{if(a.per>1&&((a.turns%a.per)+a.per)%a.per!==0)w.push(i)});return w};
+const targetTile=()=>{
+ if(step===1)return 3;
+ if(step===2)return 2;
+ if(step===3){const w=wrongTiles();return hintTile>=0?hintTile:(w.length?w[0]:5)}
+ return -1;
+};
+const cuePos=i=>{
+ if(i<0)return{left:"-99px",top:"-99px",op:0};
+ const pad=14,cell=(100-pad*2/2.88)/3;
+ return{left:(16.7+(i%3)*33.3)+"%",top:(16.7+((i/3)|0)*33.3)+"%",op:1};
+};
+const handSvg='<svg class="tuthand" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11V6a1.5 1.5 0 0 1 3 0v4h1a1.5 1.5 0 0 1 1.5 1.5V12h1a1.5 1.5 0 0 1 1.5 1.5V14h.5a1.5 1.5 0 0 1 1.5 1.5v2.2c0 2.7-2.2 4.8-4.9 4.8H11c-2.1 0-3.9-1.2-4.7-3.1l-1.8-4.1a1.4 1.4 0 0 1 2.4-1.3L9 15.6V11z"/></svg>';
+const html=()=>{
+ const lit=tiles.filter(a=>a.lit).length;
+ if(step===4){
+  return`<div class="mcard" style="text-align:center"><div class="tutbadge" aria-hidden="true">\u2605</div><h2 class="mtitle">You\u2019re Ready</h2><p class="msub">You know how to rotate tiles, follow the light from the source, and use Hint & Undo whenever you need.</p><div class="mact"><button class="pri" data-ta="start1">Start Level 1</button></div></div>`;
+ }
+ const dots=[1,2,3].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("");
+ const titles={1:"Tap to Rotate Light",2:"Light Every Bulb",3:hintedOnce?(undoneOnce?"Finish Lighting the Board":"Try Undo or Finish"):"Meet Hint & Undo"};
+ const subs={
+  1:"Tap the highlighted pipe tile to rotate it 90\u00B0 and carry light into the bulb.",
+  2:"Now rotate the top-right corner to guide light toward the final path.",
+  3:!hintedOnce?"Tap Hint below to spot a tile that still needs turning.":(!undoneOnce?"Tap Undo to see how it steps back, or tap the highlighted tile to light the whole board!":"Tap the highlighted tile to connect every bulb!")
+ };
+ const tgt=targetTile(),cp=cuePos(tgt),showCue=(step<3)||(step===3&&hintedOnce&&tgt>=0);
+ const showTools=step===3;
+ return`<div class="mcard"><div class="mtop"><div class="msteps" aria-label="Tutorial step ${step} of 3">${dots}</div><button class="mskip" data-ta="skip" aria-label="Skip tutorial">Skip</button></div><h2 class="mtitle">${titles[step]}</h2><p class="msub">${subs[step]}</p><div class="tutstat">${lit} of 9 lit</div><div class="tutboard"><canvas id="tutCv" aria-label="Interactive 3 by 3 tutorial board"></canvas><div class="tutcue" style="left:${cp.left};top:${cp.top};opacity:${showCue?1:0}"><div class="tutpulse"></div>${handSvg}</div></div>${showTools?`<div class="tuttools"><button class="tutbtn${hintedOnce&&!undoneOnce?" spot":""}" data-ta="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button><button class="tutbtn${!hintedOnce?" spot":""}" data-ta="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Hint</button></div>`:""}</div>`;
+};
+function drawBoard(now){
+ const cv=$("tutCv");if(!cv||!cv.getContext)return;
+ const bb=cv.getBoundingClientRect(),dp=Math.min(window.devicePixelRatio||1,2);
+ const w=Math.max(120,Math.round((bb.width||260)*dp)),h=Math.max(120,Math.round((bb.height||260)*dp));
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ const c=cv.getContext("2d"),th=Theme.get(),TS=th.sat,UH=th.u,BH=th.b,ts=Math.min(w,h)/3.2,ox=(w-ts*3)/2,oy=(h-ts*3)/2;
+ c.clearRect(0,0,w,h);
+ for(let pass=0;pass<3;pass++)tiles.forEach((a,i)=>{
+  c.save();c.translate(ox+(i%3+.5)*ts,oy+((i/3|0)+.5)*ts);
+  if(pass===0){
+   const s=ts*.88,r=ts*.18;c.beginPath();c.moveTo(-s/2+r,-s/2);c.arcTo(s/2,-s/2,s/2,s/2,r);c.arcTo(s/2,s/2,-s/2,s/2,r);c.arcTo(-s/2,s/2,-s/2,-s/2,r);c.arcTo(-s/2,-s/2,s/2,-s/2,r);c.closePath();
+   c.fillStyle=`hsla(${UH+(a.hue-UH)*a.glow},${(30+30*a.glow)*TS}%,${14+7*a.glow}%,.94)`;c.fill();
+   c.strokeStyle=`hsla(${a.hue},${80*TS}%,70%,${.1+.18*a.glow})`;c.lineWidth=1.4;c.stroke();
+   c.rotate(a.ang);c.lineCap="round";c.lineWidth=ts*.17;c.strokeStyle=`hsl(${UH},${40*TS}%,36%)`;
+   c.beginPath();for(let b=0;b<4;b++)if(a.m>>b&1){c.moveTo(0,0);c.lineTo(DX[b]*ts/2,DY[b]*ts/2)}c.stroke();
+  }else if(pass===1&&a.glow>.01){
+   c.rotate(a.ang);c.lineCap="round";c.globalCompositeOperation="lighter";const wp=ts*.17;
+   [[2.6,.09],[1.6,.2],[.9,.95]].forEach(([k,al],j)=>{c.beginPath();for(let b=0;b<4;b++)if(a.m>>b&1){c.moveTo(0,0);c.lineTo(DX[b]*ts/2,DY[b]*ts/2)}c.lineWidth=wp*k;c.strokeStyle=`hsla(${a.hue},${100*TS}%,${j<2?58:74}%,${al*a.glow})`;c.stroke()});
+  }else if(pass===2){
+   if(a.bulb){const r=ts*.17;c.beginPath();c.arc(0,0,r,0,6.283);c.fillStyle=`hsl(${BH},${(30+60*a.glow)*TS}%,${18+52*a.glow}%)`;c.fill();c.lineWidth=ts*.04;c.strokeStyle=`hsla(${BH},${90*TS}%,75%,${.35+.6*a.glow})`;c.stroke()}
+   if(a.src){const r=ts*.14,p=(now%1.8)/1.8;c.globalCompositeOperation="lighter";c.beginPath();c.arc(0,0,r*2,0,6.283);c.fillStyle=`hsla(${BH},${100*TS}%,65%,.22)`;c.fill();c.beginPath();c.arc(0,0,r,0,6.283);c.fillStyle=`hsl(${BH},${100*TS}%,82%)`;c.fill();c.beginPath();c.arc(0,0,ts*(.18+.28*p),0,6.283);c.lineWidth=ts*.03;c.strokeStyle=`hsla(190,${100*TS}%,78%,${(1-p)*.6})`;c.stroke()}
+  }
+  c.restore();
+ });
+ if(hintTile>=0){
+  const x=ox+(hintTile%3+.5)*ts,y=oy+((hintTile/3|0)+.5)*ts,s=ts*.92,r=ts*.2;
+  c.save();c.strokeStyle=`rgba(201,184,255,${.6+.4*Math.sin(now*6)})`;c.lineWidth=ts*.055;
+  c.beginPath();c.moveTo(x-s/2+r,y-s/2);c.arcTo(x+s/2,y-s/2,x+s/2,y+s/2,r);c.arcTo(x+s/2,y+s/2,x-s/2,y+s/2,r);c.arcTo(x-s/2,y+s/2,x-s/2,y-s/2,r);c.arcTo(x-s/2,y-s/2,x+s/2,y-s/2,r);c.closePath();c.stroke();c.restore();
+ }
+}
+function loop(t){
+ if(!openState){rafId=0;return}
+ const now=t/1000,dt=Math.min(now-lastT||.016,.033);lastT=now;
+ const sp=SAVE.rotSpeed==="snappy"?420:260,dp=SAVE.rotSpeed==="snappy"?30:24;
+ tiles.forEach(a=>{
+  const d=a.turns*HP-a.ang;a.av+=(d*sp-a.av*dp)*dt;a.ang+=a.av*dt;
+  if(Prefs.reduce()||(Math.abs(d)<.002&&Math.abs(a.av)<.03)){a.ang=a.turns*HP;a.av=0}
+  a.hue=Theme.get().h0+Math.min(a.dist,24)*Theme.get().hs;
+  a.glow=a.lit?Math.min(1,a.glow+dt*8):Math.max(0,a.glow-dt*9);
+ });
+ drawBoard(now);
+ rafId=requestAnimationFrame(loop);
+}
+function render(){
+ if(!ov)return;ov.innerHTML=html();
+ const cv=$("tutCv");
+ if(cv)cv.onpointerdown=e=>{
+  e.preventDefault();audio();
+  const bb=cv.getBoundingClientRect(),c=Math.floor(((e.clientX-bb.left)/bb.width)*3),r=Math.floor(((e.clientY-bb.top)/bb.height)*3);
+  if(c>=0&&c<3&&r>=0&&r<3)tapTile(r*3+c);
+ };
+}
+function tapTile(i){
+ if(!openState||step===4||i<0||i>=9)return;
+ const a=tiles[i];a.turns++;hist.push(i);
+ const was=tiles.filter(t=>t.lit).length,nowLit=solveBoard();
+ if(hintTile===i)hintTile=-1;
+ SFX.turn1();buzz(8);
+ if(nowLit>was)SFX.connect1(nowLit);
+ if(step===1&&tiles[6].lit){step=2;render();return}
+ if(step===2&&tiles[2].lit&&((tiles[2].turns%4)+4)%4===0){step=3;render();return}
+ if(nowLit===9){
+  SFX.allConnected1();buzz([20,50,30]);
+  step=4;setTimeout(()=>{if(openState)render()},450);return;
+ }
+ render();
+}
+function doUndo(){
+ if(!hist.length){Bus.emit("toast","Nothing to undo yet");return false}
+ const i=hist.pop();tiles[i].turns--;undoneOnce=true;hintTile=-1;solveBoard();SFX.undo1();buzz(8);
+ Bus.emit("toast","Undo reversed your last tap");render();return true;
+}
+function doHint(){
+ const w=wrongTiles();if(!w.length)return -1;
+ hintTile=w[w.length-1];hintedOnce=true;SFX.hint1();buzz(8);render();return hintTile;
+}
+function open(force){
+ if(!force&&!CFG.features.tutorial)return false;
+ step=1;openState=true;initBoard();render();
+ if(ov)ov.classList.add("on");
+ if(!rafId&&typeof requestAnimationFrame==="function"){lastT=(typeof performance!=="undefined"?performance.now():Date.now())/1000;rafId=requestAnimationFrame(loop)}
+ Bus.emit("tutorial:opened");return true;
+}
+function close(markDone){
+ openState=false;if(rafId&&typeof cancelAnimationFrame==="function"){cancelAnimationFrame(rafId);rafId=0}
+ if(markDone){SAVE.tutorialDone=true;lumenState.save()}
+ if(ov){ov.classList.remove("on");ov.innerHTML=""}
+}
+if(ov)ov.onclick=e=>{
+ const b=e.target.closest("[data-ta]");if(!b)return;
+ const a=b.dataset.ta;audio();
+ if(a==="skip"){close(true);Bus.emit("tutorial:done",{skipped:true});return}
+ if(a==="undo"){doUndo();return}
+ if(a==="hint"){doHint();return}
+ if(a==="start1"){close(true);Bus.emit("tutorial:done",{skipped:false});Bus.emit("play",1);return}
+};
+return Object.freeze({open,close,tapTile,doUndo,doHint,html,isOpen:()=>openState,step:()=>step,tiles:()=>tiles});
+})();
+
 /* ===== MODULE: SCREENS (menu pages: home, levels grid, shop, settings, zen setup, developer; reads SAVE and other modules, talks through the Bus, never touches the board) ===== */
 const Screens=(()=>{
 const el=$("scr");let cur="",zc=5,zr=6;
@@ -823,7 +1004,7 @@ const PG={
   return`<div class="home"><div class="hcol"><div class="hd"><span class="gr">${gr}</span>${coins()}</div><div class="main"><div class="pvw"><canvas id="pv" class="pv" aria-label="Preview of level ${L}"></canvas></div></div><div class="lbl"><b>Level ${L}</b><span>${s[0]}</span></div><div class="dots" role="img" aria-label="${dn} of ${n} levels completed in ${s[0]}">${Array.from({length:n},(_,i)=>`<i class="${i<dn?"on":i===dn?"cu":""}"></i>`).join("")}</div><button class="pri" data-a="continue"><b>${first?"START":"CONTINUE"} \u25B6</b><small>Level ${L}</small></button><div class="trio"><button data-a="go:zen">${svg(ICO.leaf)}<span>Zen<small>No timer</small></span></button><button data-a="daily">${svg(ICO.cal)}<span>Daily<small>Soon</small></span></button><button data-a="watchad">${svg(ICO.gift)}<span>Free coins<small>+${CFG.econ.ad}</small></span></button></div></div></div>`+nav("home")},
  levels:()=>`<div class="lvh"><button class="bk2" data-a="go:home" aria-label="Back to Home">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><h2>Levels</h2>${coins("lc")}</div>`+SETS.map(([nm,a,b])=>`<div class="set"><b>${nm}</b><span>${done([nm,a,b])} of ${b-a+1} completed</span></div><div class="lg">`+Array.from({length:b-a+1},(_,i)=>{const l=a+i,s=SAVE.stars[l]|0,op=open(l);return`<button class="ln${op?"":" lk"}${l===Math.max(1,SAVE.lvl)?" cu":""}" data-a="lvl:${l}" aria-label="Level ${l}${op?"":", locked"}">${l}${op?`<small>${[1,2,3].map(k=>`<i class="${k<=s?"on":""}">\u2605</i>`).join("")}</small>`:`<small class="pl">${svg(ICO.lock)}</small>`}</button>`}).join("")+`</div>`).join("")+nav("levels"),
  shop:()=>`<h2 class="h">Shop</h2>${coins("in")}`+Shop.items().map(it=>`<button class="row" data-a="buy:${it.id}"><span>${it.name}<small>${it.kind==="theme"?(it.active?"In use":it.owned?"Owned, tap to use":"Theme"):"Pack"}</small></span><b>${it.kind==="theme"&&it.owned?"":it.price}</b></button>`).join("")+`<button class="row" data-a="watchad"><span>Watch an ad<small>${Ads.left()} left today</small></span><b>+${CFG.econ.ad}</b></button>`+nav("shop"),
- settings:()=>`<h2 class="h">Settings</h2>${tg("music","Music")}${tg("fx","Sound effects")}${tg("haptics","Vibration")}${tg("reduce","Reduce motion")}<div class="row">How to play<small>Tap tiles to rotate</small></div>${CFG.dev?'<button class="row" data-a="go:dev">Developer tools<small>On</small></button>':""}<div class="row">Version<small>${CFG.version}</small></div>`+nav("settings"),
+  settings:()=>`<h2 class="h">Settings</h2>${tg("music","Music")}${tg("fx","Sound effects")}${tg("haptics","Vibration")}${tg("reduce","Reduce motion")}${CFG.features.tutorial?'<button class="row" data-a="tutorial"><span>How to play<small>Replay interactive tutorial</small></span><b>Play</b></button>':'<div class="row">How to play<small>Tap tiles to rotate</small></div>'}${CFG.dev?'<button class="row" data-a="go:dev">Developer tools<small>On</small></button>':""}<div class="row">Version<small>${CFG.version}</small></div>`+nav("settings"),
  zen:()=>`${back}<h2 class="h">Zen</h2><div class="tag">Unlimited hints and undos. No stars, no counting.</div><div class="row">Columns<span class="st"><button data-a="zen:c-">-</button><b>${zc}</b><button data-a="zen:c+">+</button></span></div><div class="row">Rows<span class="st"><button data-a="zen:r-">-</button><b>${zr}</b><button data-a="zen:r+">+</button></span></div><button class="pri" data-a="zen:go"><b>START</b><small>${zc} by ${zr}</small></button>`,
  dev:()=>back+Dev.html()
 };
@@ -842,6 +1023,7 @@ const route=e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;co
   if(k==="go"){Bus.emit("play",1000+Math.floor(Math.random()*200000),[zc,zr]);return}
   if(k==="c-")zc=Math.max(3,zc-1);else if(k==="c+")zc=Math.min(7,zc+1);else if(k==="r-")zr=Math.max(4,zr-1);else zr=Math.min(9,zr+1);show("zen")}
  else if(a.startsWith("pref:")){Bus.emit("pref",a.slice(5));show("settings")}
+ else if(a==="tutorial"){Bus.emit("tutorial:open",true)}
  else if(a==="sound"){Bus.emit("togglesound");show("settings")}
  else if(a.startsWith("dev:")){Bus.emit("devact",a.slice(4));if(a!=="dev:jump")show("dev")}};
 el.onclick=route;$("nav").onclick=route;
@@ -881,7 +1063,9 @@ Bus.on("watchad",()=>{if(Ads.left()<1){UI.toast("No ads left today");return}audi
 Bus.on("adreward",()=>{Wallet.add(CFG.econ.ad);UI.toast("+"+CFG.econ.ad+" coins")});
 Bus.on("buyreq",id=>UI.toast(Shop.buy(id)));
 Bus.on("survey:open",force=>Survey.open(!!force));
-Bus.on("featureschanged",(k,v)=>{if(k==="survey"&&!v&&Survey.isOpen())Survey.close()});
+Bus.on("survey:done",e=>{if(CFG.features.tutorial&&!SAVE.tutorialDone)Tutorial.open(true)});
+Bus.on("tutorial:open",force=>Tutorial.open(!!force));
+Bus.on("featureschanged",(k,v)=>{if(k==="survey"&&!v&&Survey.isOpen())Survey.close();if(k==="tutorial"&&!v&&Tutorial.isOpen())Tutorial.close(false)});
 const unlockAudio=()=>{const c=audio();Ambient.start();if(c&&c.state==="running"){["pointerdown","touchend","keydown"].forEach(ev=>document.removeEventListener(ev,unlockAudio))}};
 ["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 
@@ -978,6 +1162,7 @@ function runTests(){
  ok("layout: big screens get bigger tiles than small ones for the same board",Render.fit(1920,1080,110,114,3,4,20).ts>Render.fit(390,844,110,114,3,4,20).ts);
  ok("lumenState: versioned backup export/import and feature flags work cleanly",(()=>{const bk=lumenState.exportBackup(),prev=lumenState.feature("survey");lumenState.setFeature("survey",!prev);const toggled=CFG.features.survey===!prev;const imp=lumenState.importBackup(bk);return toggled&&imp.ok&&CFG.features.survey===prev&&lumenState.version===2})());
  ok("survey: 3-step html renders, skip saves surveyDone, finish grants 50 coins only once",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const opened=Survey.open();const h1=Survey.html();Survey.finish(false);const c1=Wallet.get();Survey.open(true);Survey.finish(false);const c2=Wallet.get();const done=SAVE.surveyDone&&SAVE.survey.reason&&SAVE.survey.pace&&SAVE.survey.audioChecked;lumenState.importBackup(bk);return opened&&h1.includes("What brings you to Lumen?")&&c1===50&&c2===50&&done})());
+ ok("tutorial: interactive 3x3 board guides steps 1->2->3->4, Hint and Undo work, completion sets tutorialDone",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const op=Tutorial.open(true);const s1=Tutorial.step()===1;Tutorial.tapTile(3);const s2=Tutorial.step()===2;Tutorial.tapTile(2);const s3=Tutorial.step()===3;const hi=Tutorial.doHint();const un=Tutorial.doUndo();Tutorial.tapTile(2);Tutorial.tapTile(5);const s4=Tutorial.step()===4;Tutorial.close(true);const dn=SAVE.tutorialDone===true;lumenState.importBackup(bk);return op&&s1&&s2&&s3&&hi>=0&&un&&s4&&dn})());
  return out;
 }
 function showTests(out){
@@ -990,7 +1175,7 @@ function showTests(out){
 let last=0;
 function frame(t){const now=t/1000,dt=Math.min(now-last,.033);last=now;update(dt);FX.update(dt);NearMiss.update(dt);draw(now,FX.draw);requestAnimationFrame(frame)}
 if(location.hash==="#test")showTests(runTests());
-UI.snd();start(SAVE.lvl);Screens.show("home");if(location.hash!=="#test"&&CFG.features.survey&&!SAVE.surveyDone)Survey.open();requestAnimationFrame(frame);
+UI.snd();start(SAVE.lvl);Screens.show("home");if(location.hash!=="#test"){if(CFG.features.survey&&!SAVE.surveyDone)Survey.open();else if(CFG.features.tutorial&&!SAVE.tutorialDone)Tutorial.open()}requestAnimationFrame(frame);
 </script>
 </body>
 </html>
