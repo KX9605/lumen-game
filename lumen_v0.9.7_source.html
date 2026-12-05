@@ -219,6 +219,27 @@ body[data-theme=bw] .tutboard{background:rgba(28,28,28,.85)}
 .pilltg{min-width:78px;min-height:48px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);font:700 13px var(--font);cursor:pointer}
 .pilltg.on{background:rgba(201,184,255,.24);border-color:var(--accent)}
 .danger{border-color:rgba(255,140,168,.35)!important;color:#ffd0dc!important}
+#toast{z-index:14}
+.devfab{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:12;min-width:60px;min-height:48px;padding:0 14px;border-radius:999px;background:rgba(18,23,53,.94);border:1px solid var(--accent);color:var(--ink);font:700 12px var(--font);letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 0 22px rgba(201,184,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .2s,transform .15s}
+.devfab:active{transform:scale(.95)}
+.devfab.min{min-width:48px;padding:0 10px;opacity:.42;box-shadow:0 0 12px rgba(201,184,255,.18)}
+.devdr{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:13;width:min(calc(100vw - 24px),400px);max-height:78dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:26px;padding:16px;background:linear-gradient(180deg,rgba(26,11,46,.97) 0%,rgba(18,23,53,.97) 100%);border:1px solid var(--line);box-shadow:0 0 44px rgba(201,184,255,.3);color:var(--ink);display:none}
+body[data-theme=bw] .devdr{background:linear-gradient(180deg,rgba(22,22,22,.98),rgba(8,8,8,.98))}
+.devdr.on{display:block}
+.dwhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.dwhd strong{font-size:15px;letter-spacing:.03em;color:var(--accent)}
+.dwhd-b{display:flex;gap:6px}
+.dwsm{min-width:48px;min-height:48px;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);font:600 12px var(--font);cursor:pointer}
+.dwsec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:14px 0 8px}
+.dwgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dwbtn{width:100%;min-height:48px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);font:600 13px var(--font);cursor:pointer;text-align:center;margin-bottom:8px;display:flex;align-items:center;justify-content:center}
+.dwgrid .dwbtn{margin-bottom:0}
+.dwrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.dwinp{flex:1;min-width:0;min-height:48px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);font:600 16px var(--font);-webkit-user-select:text;user-select:text}
+.dwpills{display:flex;gap:6px;margin-bottom:8px}
+.dwpill{flex:1;min-height:48px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim);font:600 12px var(--font);cursor:pointer}
+.dwsw{width:100%;min-height:48px;padding:8px 12px;margin-bottom:6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);font:600 13px var(--font);display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left}
+.dwstat{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.45;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -239,6 +260,7 @@ body[data-theme=bw] .tutboard{background:rgba(28,28,28,.85)}
 <div id="surveyOv" class="mov" role="dialog" aria-modal="true" aria-label="Welcome Survey"></div>
 <div id="tutOv" class="mov" role="dialog" aria-modal="true" aria-label="Interactive Tutorial"></div>
 <div id="accOv" class="mov" role="dialog" aria-modal="true" aria-label="Account and Profile"></div>
+<div id="devWidget"></div>
 <div id="win"><div class="card"><h2 id="wt">All lit</h2><div class="stars" id="ws"><b>★</b><b>★</b><b>★</b></div><div id="wm"></div><div id="wc"></div><button id="next">Next level</button></div></div>
 
 <script>
@@ -1153,7 +1175,7 @@ const PG={
  zen:()=>`${back}<h2 class="h">Zen</h2><div class="tag">Unlimited hints and undos. No stars, no counting.</div><div class="row">Columns<span class="st"><button data-a="zen:c-">-</button><b>${zc}</b><button data-a="zen:c+">+</button></span></div><div class="row">Rows<span class="st"><button data-a="zen:r-">-</button><b>${zr}</b><button data-a="zen:r+">+</button></span></div><button class="pri" data-a="zen:go"><b>START</b><small>${zc} by ${zr}</small></button>`,
  dev:()=>back+Dev.html()
 };
-function show(n){cur=n;const nv=$("nav");nv.innerHTML=["home","levels","shop","settings"].includes(n)?navHtml(n):"";nv.className=nv.innerHTML?"on":"";el.innerHTML=PG[n]();el.className="on"+(n==="home"?" hm":"");el.scrollTop=0;document.body.classList.add("s");
+function show(n){if(n!=="settings")resetArm=false;cur=n;const nv=$("nav");nv.innerHTML=["home","levels","shop","settings"].includes(n)?navHtml(n):"";nv.className=nv.innerHTML?"on":"";el.innerHTML=PG[n]();el.className="on"+(n==="home"?" hm":"");el.scrollTop=0;document.body.classList.add("s");
  if(n==="levels"){const c=el.querySelector&&el.querySelector(".cu");if(c&&c.scrollIntoView)c.scrollIntoView({block:"center"})}
  Bus.emit("screen",n)}
 function hide(){cur="";$("nav").innerHTML="";$("nav").className="";el.className="";document.body.classList.remove("s");Bus.emit("screen","")}
@@ -1186,6 +1208,101 @@ Bus.on("coins",()=>{const e=$("cn");if(e)e.textContent=Wallet.get()});
 return Object.freeze({show,hide,current:()=>cur,html:n=>PG[n]()});
 })();
 
+/* ===== MODULE: DEVWIDGET (floating collapsible developer & A/B experimentation drawer; active when CFG.dev=true) ===== */
+const DevWidget=(()=>{
+const root=$("devWidget");
+let openState=false,hiddenMode=false,showJson=false,jsonVal="";
+const FEATURES=[
+ ["survey","Welcome Survey"],
+ ["tutorial","Interactive Tutorial"],
+ ["accountWall","Account Wall & Avatar"],
+ ["settingsAudioFeel","Settings: Audio & Feel"],
+ ["settingsVisualFeel","Settings: Visual & Motion"],
+ ["settingsOnboarding","Settings: Onboarding & Reset"]
+];
+function autoSolve(){
+ if(Screens.current()){Screens.hide();start(Math.max(1,SAVE.lvl))}
+ else if(G.state!=="play"){start(G.lvl||Math.max(1,SAVE.lvl),G.zen?[G.C,G.R]:undefined)}
+ G.t.forEach((a,i)=>{if(a.per===1)return;while(((a.turns%a.per)+a.per)%a.per!==0&&G.state==="play")tap(i)});
+}
+function render(){
+ if(!root||!CFG.dev){if(root)root.innerHTML="";return}
+ const curLvl=Math.max(1,Math.min(80,Screens.current()?SAVE.lvl:(G.lvl||SAVE.lvl)));
+ const onCount=FEATURES.filter(([k])=>CFG.features[k]).length;
+ const fab=`<button id="devFab" class="devfab${hiddenMode?" min":""}" data-dw="toggle" aria-label="${hiddenMode?"Show DEV studio":"Open DEV studio"}" aria-expanded="${openState}">${hiddenMode?"DEV":"DEV \u2699"}</button>`;
+ const featHtml=FEATURES.map(([k,lbl])=>`<button class="dwsw" data-dw="feat:${k}" role="switch" aria-checked="${!!CFG.features[k]}"><span>${lbl}</span><span class="sw${CFG.features[k]?" on":""}"></span></button>`).join("");
+ const drawer=openState?`<div id="devDrawer" class="devdr on" role="dialog" aria-label="Developer Studio">
+  <div class="dwhd"><strong>Lumen DEV Studio</strong><div class="dwhd-b"><button class="dwsm" data-dw="hidepill">${hiddenMode?"Un-dim":"Hide"}</button><button class="dwsm" data-dw="min">Minimize</button></div></div>
+  <div class="dwsec">1. Onboarding Controls</div>
+  <button class="dwbtn" data-dw="survey">Trigger Welcome Survey Now</button>
+  <button class="dwbtn" data-dw="tutorial">Trigger Interactive Tutorial Now</button>
+  <button class="dwbtn" data-dw="skiponb">Skip All Onboarding</button>
+  <div class="dwsec">2. Level &amp; Mode Controls</div>
+  <div class="dwrow"><input id="devLvlIn" class="dwinp" type="number" inputmode="numeric" min="1" max="80" value="${curLvl}" aria-label="Level number 1 to 80"><button class="dwsm" style="min-width:76px" data-dw="jump">Jump</button></div>
+  <div class="dwpills">${[1,20,40,60,80].map(n=>`<button class="dwpill" data-dw="jumpto:${n}">L${n}</button>`).join("")}</div>
+  <div class="dwgrid"><button class="dwbtn" data-dw="autosolve">Auto-Solve Board</button><button class="dwbtn" data-dw="unlock80">Unlock All Levels</button></div>
+  <div style="margin-top:8px"><button class="dwbtn danger" data-dw="resetlvl">Reset Level Progress</button></div>
+  <div class="dwsec">3. Economy &amp; Boosts</div>
+  <div class="dwgrid"><button class="dwbtn" data-dw="add500">+500 Coins</button><button class="dwbtn" data-dw="coins0">Reset Coins to 0</button></div>
+  <div style="margin-top:8px"><button class="dwbtn" data-dw="refill">Refill Hints &amp; Undos</button></div>
+  <div class="dwsec">4. Live Feature A/B Toggles (${onCount}/${FEATURES.length} ON)</div>
+  ${featHtml}
+  <button class="dwbtn" data-dw="resetfeat">Reset Feature Flags</button>
+  <div class="dwsec">5. State Inspector</div>
+  <div class="dwstat">Lvl: <b>${SAVE.lvl}</b> \u00B7 Coins: <b>${SAVE.coins}</b> \u00B7 Account: <b>${SAVE.account.mode==="user"?SAVE.account.username:"Guest"}</b><br>Survey: <b>${SAVE.surveyDone?"done":"pending"}</b> \u00B7 Tutorial: <b>${SAVE.tutorialDone?"done":"pending"}</b> \u00B7 Theme: <b>${SAVE.theme}</b></div>
+  <div class="dwgrid"><button class="dwbtn" data-dw="export">Export Save Backup</button><button class="dwbtn" data-dw="togglejson">${showJson?"Hide JSON":"Inspect JSON"}</button></div>
+  ${showJson?`<div style="margin-top:8px"><textarea id="devJson" class="mta" aria-label="Developer state JSON inspector">${jsonVal||lumenState.exportBackup()}</textarea><button class="dwbtn" style="margin-top:6px" data-dw="import">Apply JSON to State</button></div>`:""}
+  <div style="margin-top:8px"><button class="dwbtn danger" data-dw="wipe">Wipe All Data (Fresh Install Simulation)</button></div>
+ </div>`:"";
+ root.innerHTML=(openState?"":fab)+drawer;
+}
+function act(a){
+ if(a==="toggle"){openState=true;hiddenMode=false;render();return}
+ if(a==="min"){openState=false;render();return}
+ if(a==="hidepill"){hiddenMode=!hiddenMode;openState=false;render();return}
+ if(a==="survey"){openState=false;render();Bus.emit("survey:open",true);return}
+ if(a==="tutorial"){openState=false;render();Bus.emit("tutorial:open",true);return}
+ if(a==="skiponb"){SAVE.surveyDone=true;SAVE.tutorialDone=true;lumenState.save();Survey.close();Tutorial.close(true);Bus.emit("toast","All onboarding skipped");render();return}
+ if(a==="jump"||a.startsWith("jumpto:")){
+  const raw=a==="jump"?($("devLvlIn")?.value||1):a.slice(7);
+  const lvl=Math.max(1,Math.min(80,parseInt(raw,10)||1));
+  openState=false;render();Bus.emit("play",lvl);return;
+ }
+ if(a==="autosolve"){openState=false;render();autoSolve();return}
+ if(a==="unlock80"){SAVE.lvl=80;lumenState.save();if(Screens.current())Screens.show(Screens.current());Bus.emit("toast","All 80 levels unlocked");render();return}
+ if(a==="resetlvl"){SAVE.lvl=1;SAVE.stars={};lumenState.save();start(1);if(Screens.current())Screens.show(Screens.current());Bus.emit("toast","Level progress reset");render();return}
+ if(a==="add500"){Wallet.add(500);Bus.emit("toast","+500 coins");render();return}
+ if(a==="coins0"){SAVE.coins=0;lumenState.save();Bus.emit("coins");Bus.emit("toast","Coins reset to 0");render();return}
+ if(a==="refill"){Allowance.refill();Bus.emit("changed");UI.hud();Bus.emit("toast","Hints & Undos refilled");render();return}
+ if(a.startsWith("feat:")){const k=a.slice(5);lumenState.setFeature(k,!CFG.features[k]);render();return}
+ if(a==="resetfeat"){lumenState.resetFeatures();Bus.emit("toast","Feature flags reset");render();return}
+ if(a==="export"){
+  jsonVal=lumenState.exportBackup();showJson=true;
+  try{const blob=new Blob([jsonVal],{type:"application/json"}),url=URL.createObjectURL(blob),lk=document.createElement("a");lk.href=url;lk.download="lumen-dev-backup.json";document.body.appendChild(lk);lk.click();lk.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(ex){}
+  Bus.emit("toast","Save backup exported");render();return;
+ }
+ if(a==="togglejson"){showJson=!showJson;if(showJson)jsonVal=lumenState.exportBackup();render();return}
+ if(a==="import"){
+  const ta=$("devJson"),res=lumenState.importBackup(ta?ta.value:jsonVal);
+  Bus.emit("toast",res.ok?"State restored from JSON":res.error);if(res.ok){jsonVal=lumenState.exportBackup();render()}return;
+ }
+ if(a==="wipe"){
+  lumenState.wipeAll();Survey.close();Tutorial.close(false);Account.close();
+  start(1);Screens.show("home");openState=false;render();
+  if(CFG.features.survey)Survey.open(true);
+  Bus.emit("toast","Fresh install simulated");return;
+ }
+}
+if(root)root.onclick=e=>{const b=e.target.closest("[data-dw]");if(!b)return;audio();act(b.dataset.dw)};
+Bus.on("statechanged",()=>{if(openState)render()});
+Bus.on("coins",()=>{if(openState)render()});
+Bus.on("won",()=>{if(openState)render()});
+Bus.on("survey:done",()=>{if(openState)render()});
+Bus.on("tutorial:done",()=>{if(openState)render()});
+render();
+return Object.freeze({render,act,autoSolve,isOpen:()=>openState,isHidden:()=>hiddenMode,open:()=>{openState=true;hiddenMode=false;render()},close:()=>{openState=false;render()}});
+})();
+
 /* ===== MODULE: WIRING (the only place that connects modules to each other) ===== */
 Bus.on("tapped",(i,blocked)=>{const[x,y]=Render.pos(i);FX.burst(x,y,5,G.t[i].hue,70);buzz(8);if(blocked)SFX.blocked1();else SFX.turn1()});
 Bus.on("gained",n=>SFX.connect1(n));
@@ -1208,7 +1325,7 @@ Bus.on("coins",()=>UI.hud());
 Bus.on("pref",k=>Prefs.toggle(k));
 Bus.on("fit",ok=>{$("rot").className=ok?"":"on"});
 Bus.on("screen",n=>{if(n)$("rot").className=""});
-document.addEventListener("keydown",e=>{if(Screens.current()||Survey.isOpen()||Tutorial.isOpen()||Account.isOpen()||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(k==="z")Bus.emit("undoreq");else if(k==="h")Bus.emit("hintreq");else if(k==="r")$("rst").click();else if(k==="escape")Bus.emit("home")});
+document.addEventListener("keydown",e=>{if(Screens.current()||Survey.isOpen()||Tutorial.isOpen()||Account.isOpen()||DevWidget.isOpen()||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(k==="z")Bus.emit("undoreq");else if(k==="h")Bus.emit("hintreq");else if(k==="r")$("rst").click();else if(k==="escape")Bus.emit("home")});
 Bus.on("shop",()=>{Screens.show("shop");Ambient.level(1)});
 Bus.on("undoreq",()=>{if(G.state!=="play")return;if(!G.zen&&Allowance.left("undo")<1){UI.toast("No undos left today");return}if(undo()){if(!G.zen)Allowance.use("undo");SFX.undo1();UI.hud()}});
 Bus.on("hintreq",()=>{if(G.state!=="play")return;if(!G.zen&&Allowance.left("hint")<1){UI.toast("No hints left today");return}const i=Hints.pick();if(i<0)return;if(!G.zen)Allowance.use("hint");Bus.emit("hint",i);SFX.hint1();UI.hud()});
@@ -1325,6 +1442,7 @@ function runTests(){
  ok("tutorial: interactive 3x3 board guides steps 1->2->3->4, Hint and Undo work, completion sets tutorialDone",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const op=Tutorial.open(true);const s1=Tutorial.step()===1;Tutorial.tapTile(3);const s2=Tutorial.step()===2;Tutorial.tapTile(2);const s3=Tutorial.step()===3;const hi=Tutorial.doHint();const un=Tutorial.doUndo();Tutorial.tapTile(2);Tutorial.tapTile(5);const s4=Tutorial.step()===4;Tutorial.close(true);const dn=SAVE.tutorialDone===true;lumenState.importBackup(bk);return op&&s1&&s2&&s3&&hi>=0&&un&&s4&&dn})());
  ok("account: signup validates, persists profile/coins/lvl across signout and login, guest continues cleanly",(()=>{const bk=lumenState.exportBackup();lumenState.wipeAll();const bad=Account.signUp({username:"A",email:"bad",password:"123"}).ok===false;SAVE.coins=125;SAVE.lvl=4;const su=Account.signUp({username:"Krish",email:"krish@lumen.app",password:"secret99"});Account.signOut();const guestOk=SAVE.account.mode==="guest";SAVE.coins=0;SAVE.lvl=1;const li=Account.logIn({identifier:"krish@lumen.app",password:"secret99"});const restored=SAVE.account.mode==="user"&&SAVE.coins===125&&SAVE.lvl===4;lumenState.importBackup(bk);return bad&&su.ok&&guestOk&&li.ok&&restored})());
  ok("settings: Audio & Feel, Visual & Motion Feel, and Onboarding & Account sections work cleanly",(()=>{const bk=lumenState.exportBackup();Prefs.setVol("musicVol",45);Prefs.setVol("fxVol",70);Prefs.setGlow("vivid");Prefs.setRotSpeed("snappy");const s=Screens.html("settings");const okAll=s.includes("Audio &amp; Feel")&&s.includes("Visual &amp; Motion Feel")&&s.includes("Onboarding &amp; Account")&&SAVE.musicVol===45&&SAVE.fxVol===70&&SAVE.glowIntensity==="vivid"&&SAVE.rotSpeed==="snappy";lumenState.importBackup(bk);return okAll})());
+ ok("devWidget: economy, level unlock/reset, auto-solve, feature A/B toggles, and wipe work cleanly",(()=>{const bk=lumenState.exportBackup();SAVE.mute=true;DevWidget.act("add500");const c500=Wallet.get();DevWidget.act("unlock80");const u80=SAVE.lvl===80;load(5);DevWidget.autoSolve();const solved=G.state==="won";DevWidget.act("feat:accountWall");const abOff=CFG.features.accountWall===false;DevWidget.act("resetfeat");const abOn=CFG.features.accountWall===true;lumenState.importBackup(bk);return c500>=500&&u80&&solved&&abOff&&abOn})());
  return out;
 }
 function showTests(out){

@@ -13,3 +13,6 @@ Committed Pass 4 snapshot to Git.
 Pass 5 (Comprehensive Settings & Experimentation Suite): Upgraded Settings with Audio & Feel (Master sound pill, Music/SFX volume sliders, Vibration), Visual & Motion Feel (Glow Intensity Subtle/Standard/Vivid + Tile Rotation Speed Snappy/Smooth wired to Render, Reduce motion), and Onboarding & Account (Tutorial, Survey, Account, Reset with inline confirmation), all wired to CFG.features.
 Verified 54/54 tests pass in node run_tests.js and tested all Settings controls & centered column alignment on mobile (390x844) + iPad (820x1180) with 0 console/page errors.
 Committed Pass 5 snapshot to Git.
+Pass 6 (Floating Developer Tool & Experimentation Widget): Added sealed DEVWIDGET module with collapsible floating DEV pill (Hide/Minimize modes) and 5 control sections: Onboarding triggers, Level Jumper (1-80) + Auto-Solve + Unlock/Reset, Economy (+500/0/Refill), Live Feature A/B Toggles, and State Inspector (Export/Import/Wipe).
+Verified 55/55 tests pass in node run_tests.js and tested every DEV drawer control, live A/B toggle, Auto-Solve Win Card, and Fresh Install Wipe on mobile (390x844) + iPad (820x1180) with 0 console/page errors.
+Committed Pass 6 snapshot to Git.
