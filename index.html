@@ -778,7 +778,7 @@ return Object.freeze({get,add,spend});
 const Theme=(()=>{
 const T={midnight:{name:"Midnight",price:0,sat:.6,h0:255,hs:1.2,u:262,b:265,bg:["#2E1A55","#26113F","#140829"]},bw:{name:"Black and White",price:300,sat:0,h0:0,hs:0,u:0,b:0,bg:["#000000","#000000","#000000"]}};
 const get=()=>T[SAVE.theme]||T.midnight;
-const apply=()=>{document.body.dataset.theme=T[SAVE.theme]?SAVE.theme:"midnight"};
+const apply=()=>{const th=T[SAVE.theme]?SAVE.theme:"midnight";document.body.dataset.theme=th;const tc=document.querySelector&&document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content",th==="bw"?"#000000":"#1A0B2E")};
 function set(id){if(!T[id]||!SAVE.owned.includes(id))return false;SAVE.theme=id;save();apply();Bus.emit("theme");return true}
 apply();
 return Object.freeze({T,get,set});
@@ -1048,7 +1048,12 @@ function drawBoard(now){
   const x=ox+(glowIdx%3+.5)*ts,y=oy+((glowIdx/3|0)+.5)*ts,s=ts*.89,r=ts*.18,pulse=.55+.45*Math.sin(now*5);
   c.save();c.shadowColor=TS===0?"rgba(255,255,255,.9)":"rgba(201,184,255,.95)";c.shadowBlur=16*pulse;
   c.strokeStyle=TS===0?`rgba(255,255,255,${.55+.45*pulse})`:`rgba(201,184,255,${.6+.4*pulse})`;c.lineWidth=Math.max(2.5,ts*.05);
-  c.beginPath();c.moveTo(x-s/2+r,y-s/2);c.arcTo(x+s/2,y-s/2,x+s/2,y+s/2,r);c.arcTo(x+s/2,y+s/2,x-s/2,y+s/2,r);c.arcTo(x-s/2,y+s/2,x-s/2,y-s/2,r);c.arcTo(x-s/2,y-s/2,x+s/2,y-s/2,r);c.closePath();c.stroke();c.restore();
+  c.beginPath();c.moveTo(x-s/2+r,y-s/2);c.arcTo(x+s/2,y-s/2,x+s/2,y+s/2,r);c.arcTo(x+s/2,y+s/2,x-s/2,y+s/2,r);c.arcTo(x-s/2,y+s/2,x-s/2,y-s/2,r);c.arcTo(x-s/2,y-s/2,x+s/2,y-s/2,r);c.closePath();c.stroke();
+  const bob=Math.sin(now*5)*ts*.045;
+  c.shadowColor="rgba(0,0,0,.65)";c.shadowBlur=6;
+  c.font=`${Math.round(ts*.38)}px system-ui,sans-serif`;c.textAlign="center";c.textBaseline="middle";
+  c.fillText("\uD83D\uDC46",x+ts*.14,y+ts*.22+bob);
+  c.restore();
  }
 }
 function loop(t){
@@ -1454,7 +1459,7 @@ Bus.on("won",e=>{
  if(G.daily){const d=new Date(),td=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let de=0;if(SAVE.dailyDay!==td){SAVE.dailyDay=td;save();de=50;Wallet.add(50)}setTimeout(()=>{if(G.state==="won")UI.win(3,100,de)},1100);return}
  if(G.zen){setTimeout(()=>{if(G.state==="won")UI.win(0,0)},1100);return}
  const r=Scoring.rate(e.lvl,e.moves,e.par);let earned=0;
- if(!Dev.preview()){SAVE.lvl=Math.max(SAVE.lvl,e.lvl+1);SAVE.stars[e.lvl]=Math.max(SAVE.stars[e.lvl]||0,r.stars);save();earned=CFG.econ.win[r.stars-1];Wallet.add(earned)}
+ if(!Dev.preview()){SAVE.lvl=Math.min(80,Math.max(SAVE.lvl,e.lvl+1));SAVE.stars[e.lvl]=Math.max(SAVE.stars[e.lvl]||0,r.stars);save();earned=CFG.econ.win[r.stars-1];Wallet.add(earned)}
  setTimeout(()=>{if(G.state==="won"&&G.lvl===e.lvl)UI.win(r.stars,r.score,earned)},1100);
 });
 Bus.on("play",(l,size)=>{audio();Screens.hide();start(l,size);Ambient.level(.5)});
