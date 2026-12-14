@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumen-v0.9.7";
+const CACHE_NAME = "lumen-v0.9.8";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./privacy.html"];
 
 self.addEventListener("install", (event) => {
@@ -20,6 +20,14 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
