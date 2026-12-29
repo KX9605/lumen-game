@@ -70,12 +70,22 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .devin{font:600 16px var(--font);color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:8px 10px;width:110px}
 #toast{z-index:8}
 body[data-theme=bw]{--bg:#000000;--accent:#fff;--gold:#fff;--dim:#9a9a9a;--line:rgba(255,255,255,.2)}
-body[data-theme=firefly]{--bg:#12180c;--accent:#ffb85c;--gold:#ffcf70;--dim:#b5b08a;--line:rgba(255,184,92,.24)}
-body[data-theme=firefly] .home,body[data-theme=firefly] #scr{background:linear-gradient(180deg,#1e2414 0%,#12180c 55%,#0b0f08 100%)}
+body[data-theme=firefly]{--bg:#12180c;--accent:#ffb85c;--gold:#ffcf70;--dim:#b5b08a;--line:rgba(255,184,92,.26)}
+body[data-theme=firefly] .home,body[data-theme=firefly] #scr,body[data-theme=firefly]{background:url("./bg_firefly.webp") center/cover no-repeat #0b0f08}
 body[data-theme=firefly] #nav,body[data-theme=firefly] #toast{background:rgba(14,19,10,.95)}
-body[data-theme=deepsea]{--bg:#031822;--accent:#5ce1ff;--gold:#7cebff;--dim:#8ab6c7;--line:rgba(92,225,255,.24)}
-body[data-theme=deepsea] .home,body[data-theme=deepsea] #scr{background:linear-gradient(180deg,#073545 0%,#05222e 55%,#02121a 100%)}
+body[data-theme=firefly] .lgrid{background:rgba(18,22,10,.82);border-color:rgba(255,184,92,.25)}
+body[data-theme=firefly] .ltile{background:rgba(255,205,120,.04);border-color:rgba(255,205,120,.08)}
+body[data-theme=firefly] .ltile.on{background:rgba(255,184,92,.14);border-color:rgba(255,184,92,.55);box-shadow:0 0 18px rgba(255,184,92,.25)}
+body[data-theme=firefly] .hchip i{background:rgba(255,184,92,.12);border-color:rgba(255,184,92,.45);box-shadow:0 0 16px rgba(255,184,92,.2)}
+body[data-theme=firefly] .pri,body[data-theme=firefly] #next{background:#fff6e3;color:#12180c;box-shadow:0 0 28px rgba(255,184,92,.38)}
+body[data-theme=deepsea]{--bg:#031822;--accent:#5ce1ff;--gold:#7cebff;--dim:#8ab6c7;--line:rgba(92,225,255,.26)}
+body[data-theme=deepsea] .home,body[data-theme=deepsea] #scr,body[data-theme=deepsea]{background:url("./bg_deepsea.webp") center/cover no-repeat #02121a}
 body[data-theme=deepsea] #nav,body[data-theme=deepsea] #toast{background:rgba(3,22,32,.95)}
+body[data-theme=deepsea] .lgrid{background:rgba(3,24,34,.82);border-color:rgba(92,225,255,.25)}
+body[data-theme=deepsea] .ltile{background:rgba(92,225,255,.04);border-color:rgba(92,225,255,.08)}
+body[data-theme=deepsea] .ltile.on{background:rgba(92,225,255,.14);border-color:rgba(92,225,255,.55);box-shadow:0 0 18px rgba(92,225,255,.25)}
+body[data-theme=deepsea] .hchip i{background:rgba(92,225,255,.12);border-color:rgba(92,225,255,.45);box-shadow:0 0 16px rgba(92,225,255,.2)}
+body[data-theme=deepsea] .pri,body[data-theme=deepsea] #next{background:#e8fbff;color:#031822;box-shadow:0 0 28px rgba(92,225,255,.38)}
 body[data-theme=bw] .home,body[data-theme=bw] #scr{background:#000000}
 body[data-theme=bw] #nav,body[data-theme=bw] #toast{background:rgba(10,10,10,.96)}
 body[data-theme=bw] .sw.on:after{background:#000}
