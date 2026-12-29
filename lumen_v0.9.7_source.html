@@ -318,7 +318,7 @@ body[data-theme=bw] .devdr{background:linear-gradient(180deg,rgba(22,22,22,.98),
 <div id="tutOv" class="mov" role="dialog" aria-modal="true" aria-label="Interactive Tutorial"></div>
 <div id="accOv" class="mov" role="dialog" aria-modal="true" aria-label="Account and Profile"></div>
 <div id="devWidget"></div>
-<div id="win"><div class="card"><h2 id="wt">All lit</h2><div class="stars" id="ws"><b>★</b><b>★</b><b>★</b></div><div id="wm"></div><div id="wc"></div><div style="display:flex;gap:10px;justify-content:center"><button id="replay" class="msec" aria-label="Replay level">Replay</button><button id="next" class="pri3d">Next level</button></div></div></div>
+<div id="win"><div class="card"><h2 id="wt">All lit</h2><div class="stars" id="ws"><b>★</b><b>★</b><b>★</b></div><div id="wm"></div><div id="wc"></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="winHome" class="msec" aria-label="Go to Home">Home</button><button id="replay" class="msec" aria-label="Replay level">Replay</button><button id="next" class="pri3d">Next level</button></div></div></div>
 
 <script>
 "use strict";
@@ -670,6 +670,7 @@ const UI={
 function start(l,size){$("win").classList.remove("show");load(l,size);layout();UI.hud()}
 $("next").onclick=()=>G.zen?Bus.emit("play",1000+Math.floor(Math.random()*200000),[G.C,G.R]):start(G.lvl+1);
 if($("replay"))$("replay").onclick=()=>start(G.lvl,G.zen?[G.C,G.R]:undefined);
+if($("winHome"))$("winHome").onclick=()=>{$("win").classList.remove("on");Screens.show("home")};
 $("rst").onclick=()=>G.zen?Bus.emit("play",1000+Math.floor(Math.random()*200000),[G.C,G.R]):start(G.lvl);
 $("toast").onclick=()=>$("toast").classList.remove("show");
 $("home").onclick=()=>Bus.emit("home");
@@ -1014,7 +1015,7 @@ const html=()=>{
  const subs={
   1:"Tap the left pipe tile to rotate it 90\u00B0 and carry light into the bulb.",
   2:"Now rotate the top-right corner to guide light toward the final path.",
-  3:!hintedOnce?"Tap Hint below to spot a tile that still needs turning.":(!undoneOnce?"Tap Undo to see how it steps back, or tap the remaining tile to light the whole board!":"Tap the remaining tile to connect every bulb!")
+  3:!hintedOnce?"Tap Hint below — or tap the glowing tile to finish lighting the board!":(!undoneOnce?"Tap Undo to see how it steps back, or tap the remaining tile to light the whole board!":"Tap the remaining tile to connect every bulb!")
  };
  const showTools=step===3;
  return`<div class="mcard"><div class="mtop"><div class="msteps" aria-label="Tutorial step ${step} of 3">${dots}</div><button class="mskip" data-ta="skip" aria-label="Skip tutorial">Skip</button></div><h2 class="mtitle">${titles[step]}</h2><p class="msub">${subs[step]}</p><div class="tutstat">${lit} of 9 lit</div><div class="tutboard"><canvas id="tutCv" aria-label="Interactive 3 by 3 tutorial board"></canvas></div>${showTools?`<div class="tuttools"><button class="tutbtn${hintedOnce&&!undoneOnce?" spot":""}" data-ta="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button><button class="tutbtn${!hintedOnce?" spot":""}" data-ta="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Hint</button></div>`:""}</div>`;
@@ -1044,7 +1045,7 @@ function drawBoard(now){
   }
   c.restore();
  });
- const glowIdx=(step<3||(step===3&&hintedOnce))?targetTile():-1;
+ const glowIdx=targetTile();
  if(glowIdx>=0){
   const x=ox+(glowIdx%3+.5)*ts,y=oy+((glowIdx/3|0)+.5)*ts,s=ts*.89,r=ts*.18,pulse=.55+.45*Math.sin(now*5);
   c.save();c.shadowColor=TS===0?"rgba(255,255,255,.9)":"rgba(201,184,255,.95)";c.shadowBlur=16*pulse;
@@ -1316,7 +1317,8 @@ const PG={
  shop:()=>{const itms=Shop.items(),th=itms.filter(x=>x.kind==="theme"),pk=itms.filter(x=>x.kind==="pack");
   const sw=id=>id==="theme:bw"?"linear-gradient(135deg,#000 50%,#fff 50%)":"linear-gradient(135deg,#2E1A55 50%,#C9B8FF 50%)";
   const soonTh=[{n:"Amber Dusk",c:"linear-gradient(135deg,#2B1208 50%,#FFB26B 50%)"},{n:"Deep Sea",c:"linear-gradient(135deg,#071D2E 50%,#6CE5FF 50%)"}];
-  return`<div class="lvh"><h2>Shop</h2>${coins("lc")}</div><div class="ssec">Themes</div><div class="shopgrid">`+th.map(it=>`<button class="shopcard" data-a="buy:${it.id}"><span style="display:flex;align-items:center;gap:8px"><i class="tsw" style="background:${sw(it.id)}"></i><span style="font-size:13px">${it.name}<small>${it.active?"In use":it.owned?"Owned":"Theme"}</small></span></span><b>${it.owned?(it.active?"Active":"Use"):it.price}</b></button>`).join("")+soonTh.map(x=>`<button class="shopcard" style="opacity:.6" data-a="soon:${x.n}"><span style="display:flex;align-items:center;gap:8px"><i class="tsw" style="background:${x.c}"></i><span style="font-size:13px">${x.n}<small>Theme</small></span></span><b>Soon</b></button>`).join("")+`</div><div class="ssec">Boosts &amp; Coins</div><div class="shopgrid">`+pk.map(it=>`<button class="shopcard" data-a="buy:${it.id}"><span>${it.name}<small>Pack</small></span><b>${it.price}</b></button>`).join("")+`<button class="shopcard" data-a="watchad"><span>Watch an ad<small>${Ads.left()} left today</small></span><b>+${CFG.econ.ad}</b></button><button class="shopcard" style="opacity:.7" data-a="soon:500 Coins Pack"><span>500 Coins<small>Store Pack</small></span><b>$0.99</b></button></div>`+nav("shop")},
+  const cIco=`<svg viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px;margin-left:3px;color:var(--gold)" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>`;
+  return`<div class="lvh"><h2>Shop</h2>${coins("lc")}</div><div class="ssec">Themes</div><div class="shopgrid">`+th.map(it=>`<button class="shopcard" data-a="buy:${it.id}"><span style="display:flex;align-items:center;gap:8px"><i class="tsw" style="background:${sw(it.id)}"></i><span style="font-size:13px">${it.name}<small>${it.active?"In use":it.owned?"Owned":"Theme"}</small></span></span><b>${it.owned?(it.active?"Active":"Use"):it.price+cIco}</b></button>`).join("")+soonTh.map(x=>`<button class="shopcard" style="opacity:.6" data-a="soon:${x.n}"><span style="display:flex;align-items:center;gap:8px"><i class="tsw" style="background:${x.c}"></i><span style="font-size:13px">${x.n}<small>Theme</small></span></span><b>Soon</b></button>`).join("")+`</div><div class="ssec">Boosts &amp; Coins</div><div class="shopgrid">`+pk.map(it=>`<button class="shopcard" data-a="buy:${it.id}"><span>${it.name}<small>Pack</small></span><b style="display:inline-flex;align-items:center">${it.price}${cIco}</b></button>`).join("")+`<button class="shopcard" data-a="watchad"><span>Watch an ad<small>${Ads.left()} left today</small></span><b style="display:inline-flex;align-items:center">+${CFG.econ.ad}${cIco}</b></button><button class="shopcard" style="opacity:.7" data-a="soon:500 Coins Pack"><span>500 Coins<small>Store Pack</small></span><b>$0.99</b></button></div>`+nav("shop")},
   settings:()=>{
    const masterBtn=CFG.features.settingsAudioFeel?`<div class="row"><span>Master sound<small>${SAVE.mute?"All audio muted":"Active"}</small></span><button class="pilltg${SAVE.mute?"":" on"}" data-a="sound" aria-pressed="${!SAVE.mute}">${SAVE.mute?"Muted":"On"}</button></div>`:"";
    const musicSl=CFG.features.settingsAudioFeel?`<div class="srowcard"><div class="srtop"><span>Ambient Music Volume</span><small id="mvLbl">${SAVE.musicVol}%</small></div><input class="rng" type="range" min="0" max="100" value="${SAVE.musicVol}" data-vol="musicVol" aria-label="Ambient Music Volume"></div>`:"";
