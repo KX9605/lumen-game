@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumen-v1.0.5";
+const CACHE_NAME = "lumen-v1.0.6";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./privacy.html", "./icon-192.png", "./icon-512.png", "./bg_firefly.webp", "./bg_deepsea.webp"];
 
 self.addEventListener("install", (event) => {
