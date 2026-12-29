@@ -1,5 +1,5 @@
-const CACHE_NAME = "lumen-v1.0.7";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./privacy.html", "./icon-192.png", "./icon-512.png", "./bg_firefly.webp", "./bg_deepsea.webp"];
+const CACHE_NAME = "lumen-v1.0.8";
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./privacy.html", "./icon-192.png", "./icon-512.png", "./bg_firefly.webp", "./bg_deepsea.webp", "./bg_bw_card.webp", "./bg_midnight_card.webp"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

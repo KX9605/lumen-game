@@ -64,6 +64,10 @@
 - Implement **Lumen Plus ($3.99 one-time)** IAP
 
 ### Phase 3 — Retention & Organic Growth
+- **Asymmetric Viral Referral Loop (Reminder):**
+  - **Sender:** Unlocks 1 Premium Theme (*Firefly Garden*) per verified friend invite (keeps *Deep Sea* & future themes paid).
+  - **Receiver (Friend):** Gets **`+200 coins + 3 hints`** welcome gift — zero resentment, still motivated to invite *their* friends for *Firefly Garden*.
+  - **Anti-Abuse (Phase 2/3 w/ Supabase):** Enforce `1 referral claim per account` server-side + disable raw JSON save import in production (`CFG.dev = false`) so players can't fake invites/coins.
 - **Daily Speedrun Leaderboard** via Supabase (1 shared board per day, shareable completion card)
 - **2–3 New Minimalist Themes** to reward long-term play & fuel coin packs
 - **Reels / TikTok Hooks:** Short satisfying B&W "one-tap completes the whole circuit" clips (no paid ads required)
