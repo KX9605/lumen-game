@@ -19,7 +19,7 @@
 |---|---|---|---|
 | **Pay-to-Win Mechanics** | **NO** | Never | Puzzle players immediately uninstall if a level feels rigged to sell hints. Destroys App Store ratings and organic sharing. |
 | **Subscriptions** | **NO (at launch)** | Avoid for now | A single-player calm puzzle game lacks recurring live-ops content to justify monthly billing. Players resent "renting" a puzzle game. |
-| **One-Time "Lumen Plus" Unlock** | **YES (Primary)** | **$3.99** one-time *(test $2.99–$4.99)* | Replaces "Ad-Free" (since we have no forced ads) with real value: **All Current & Future Themes + Glow Styles + Cross-Device Cloud Save Sync + Daily Puzzle Archive + Starter Pack (`+500 coins`, `+10 hints`, `+10 undos`)**. |
+| **One-Time "Lumen Plus" Unlock** | **YES (Primary)** | **$3.99** one-time *(test $2.99–$4.99)* | Replaces "Ad-Free" (since we have no forced ads) with real value: **All 4 Launch Themes + Cross-Device Cloud Save Sync + Starter Pack (`+500 coins`, `+25 hints`, `+25 undos`)**. Future seasonal/special themes stay separate to protect LTV. |
 | **Coin Packs** | **YES (Secondary)** | **$0.99 / $2.99 / $4.99** | Optional shortcut for unlocking cosmetic themes (*Firefly Garden*, *Deep Sea*, future packs), glow styles, and campaign Hint/Undo packs. Every campaign level remains 100% solvable free. |
 | **Rewarded Ads (`Free Coins +30`)** | **YES (Voluntary Only)** | 30 coins/ad, 1–5/day cap | Strictly opt-in only — zero forced interstitials between calm levels. |
 | **Unlimited Hints in Campaign** | **NO** | Keep in **Zen Mode** only | Unlimited hints in the campaign kills the "aha!" satisfaction loop and removes the value of earned coins/hint packs. Zen Mode stays unlimited as a stress-free sandbox. |
