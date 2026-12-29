@@ -71,6 +71,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #toast{z-index:8}
 body[data-theme=bw]{--bg:#000000;--accent:#fff;--gold:#fff;--dim:#9a9a9a;--line:rgba(255,255,255,.2)}
 body[data-theme=firefly]{--bg:#12180c;--accent:#ffb85c;--gold:#ffcf70;--dim:#b5b08a;--line:rgba(255,184,92,.26)}
+.hamb{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.hamb i{position:absolute;border-radius:50%;display:block}
+@keyframes hfly{0%,100%{transform:translate(0,0);opacity:.25}50%{transform:translate(14px,-22px);opacity:.95}}
+@keyframes hbub{0%{transform:translateY(0) translateX(0);opacity:0}15%{opacity:.55}85%{opacity:.45}100%{transform:translateY(-110vh) translateX(18px);opacity:0}}
+body[data-theme=firefly] .hamb i{background:radial-gradient(circle,#fff2b2 0%,#ffb84d 45%,transparent 75%);box-shadow:0 0 12px rgba(255,190,80,.75);animation:hfly var(--d,6s) ease-in-out var(--dl,0s) infinite}
+body[data-theme=deepsea] .hamb i{border:1px solid rgba(130,235,255,.55);background:radial-gradient(circle at 30% 30%,rgba(220,252,255,.55),rgba(92,225,255,.08) 65%);animation:hbub var(--d,9s) linear var(--dl,0s) infinite}
 body[data-theme=firefly] .home,body[data-theme=firefly] #scr,body[data-theme=firefly]{background:url("./bg_firefly.webp") center/cover no-repeat #0b0f08}
 body[data-theme=firefly] #nav,body[data-theme=firefly] #toast{background:rgba(14,19,10,.95)}
 body[data-theme=firefly] .lgrid{background:rgba(18,22,10,.82);border-color:rgba(255,184,92,.25)}
@@ -602,7 +608,7 @@ function arms(a){ctx.beginPath();for(let b=0;b<4;b++)if(a.m>>b&1){ctx.moveTo(0,0
 function circ(r,fill){ctx.beginPath();ctx.arc(0,0,r,0,6.283);ctx.fillStyle=fill;ctx.fill()}
 function bgPass(a){
   const s=ts*.9,h=a.hue,g=a.glow;
-  rr(-s/2,-s/2,s,s,ts*.2);ctx.fillStyle=TS===0?`hsl(0,0%,${5+4*g}%)`:`hsla(${UH+(h-UH)*g},${(30+30*g)*TS}%,${13+7*g}%,.92)`;ctx.fill();
+  rr(-s/2,-s/2,s,s,ts*.2);ctx.fillStyle=TS===0?`hsl(0,0%,${5+4*g}%)`:`hsla(${UH+(h-UH)*g},${(30+30*g)*TS}%,${13+7*g}%,${(SAVE.theme==="firefly"||SAVE.theme==="deepsea")?.72:.92})`;ctx.fill();
   ctx.strokeStyle=TS===0?`rgba(255,255,255,${.1+.18*g})`:`hsla(${h},${80*TS}%,70%,${.07+.18*g})`;ctx.lineWidth=1.2;ctx.stroke();
   ctx.rotate(a.ang);ctx.lineCap="round";ctx.lineWidth=ts*.17;ctx.strokeStyle=TS===0?"hsl(0,0%,30%)":`hsl(${UH},${40*TS}%,36%)`;arms(a);ctx.stroke();
 }
@@ -617,6 +623,15 @@ function glowPass(a,now){
     ctx.beginPath();if(rev){ctx.moveTo(x,y);ctx.lineTo(0,0)}else{ctx.moveTo(0,0);ctx.lineTo(x,y)}ctx.stroke();
   }
   ctx.setLineDash([]);
+  if((SAVE.theme==="firefly"||SAVE.theme==="deepsea")&&!Prefs.reduce()){
+    const fc=SAVE.theme==="firefly"?"rgba(255,244,185,":"rgba(215,252,255,";
+    for(let b=0;b<4;b++)if(a.m>>b&1){
+      const sp=.25+((b*17+3)%5)*.08,t=(now*sp+b*.31)%1;
+      const fx=DX[b]*ts*.46*t,fy=DY[b]*ts*.46*t,al=Math.sin(t*3.1416)*g*.85;
+      ctx.fillStyle=fc+al.toFixed(2)+")";
+      ctx.beginPath();ctx.arc(fx,fy,ts*.026,0,6.283);ctx.fill();
+    }
+  }
 }
 function nodePass(a,now){
   const gm=SAVE.glowIntensity==="subtle"?.55:SAVE.glowIntensity==="vivid"?1.45:1;
@@ -631,13 +646,45 @@ function nodePass(a,now){
     circ(r,`hsl(${BH},${100*TS}%,82%)`);ctx.beginPath();ctx.arc(0,0,ts*(.18+.3*p),0,6.283);ctx.lineWidth=ts*.03;ctx.strokeStyle=`hsla(190,${100*TS}%,78%,${(1-p)*.6})`;ctx.stroke();
   }
 }
+function drawAmb(now){
+  const th=SAVE.theme;if((th!=="firefly"&&th!=="deepsea")||Prefs.reduce())return;
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  if(th==="firefly"){
+    for(let i=0;i<18;i++){
+      const sx=((i*197+37)%100)/100,sy=((i*311+19)%100)/100;
+      const x=(sx+Math.sin(now*(.35+i%5*.09)+i*1.7)*.055)*W;
+      const y=(sy+Math.cos(now*(.28+i%4*.08)+i*2.3)*.06)*H;
+      const p=.35+.65*Math.pow(.5+.5*Math.sin(now*(1.2+i%5*.35)+i*3.1),2);
+      const r=2.2+(i%3)*1.2;
+      const gr=ctx.createRadialGradient(x,y,0,x,y,r*4.2);
+      gr.addColorStop(0,`rgba(255,226,130,${.85*p})`);
+      gr.addColorStop(.35,`rgba(255,176,66,${.35*p})`);
+      gr.addColorStop(1,"rgba(255,176,66,0)");
+      ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,r*4.2,0,6.283);ctx.fill();
+    }
+  }else{
+    for(let i=0;i<22;i++){
+      const sp=.025+(i%5)*.008;
+      const y=(1-(((now*sp+(i*0.173))%1.15)-.08))*H;
+      const x=(((i*139+23)%100)/100)*W+Math.sin(now*(.7+i%4*.18)+i)*12;
+      const r=2.5+(i%4)*2.1;
+      const al=.14+.16*(.5+.5*Math.sin(now+i));
+      ctx.strokeStyle=`rgba(130,235,255,${al})`;ctx.lineWidth=1.1;
+      ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.stroke();
+      ctx.fillStyle=`rgba(200,250,255,${al*.9})`;
+      ctx.beginPath();ctx.arc(x-r*.3,y-r*.3,r*.24,0,6.283);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 function draw(now,over){if(!G.C||!G.R)return;const _t=Theme.get();TS=_t.sat;UH=_t.u;BH=_t.b;
-  ctx.globalCompositeOperation="source-over";ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation="source-over";if(SAVE.theme==="firefly"||SAVE.theme==="deepsea")ctx.clearRect(0,0,W,H);else{ctx.fillStyle=bg;ctx.fillRect(0,0,W,H)}
+  drawAmb(now);
   ctx.globalCompositeOperation="lighter";
   
   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   const C=G.C;
-  rr(ox-ts*.12,oy-ts*.12,ts*C+ts*.24,ts*G.R+ts*.24,ts*.3);ctx.fillStyle=TS===0?"rgba(10,10,10,.92)":"rgba(42,26,68,.55)";ctx.fill();ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1;ctx.stroke();
+  rr(ox-ts*.12,oy-ts*.12,ts*C+ts*.24,ts*G.R+ts*.24,ts*.3);ctx.fillStyle=TS===0?"rgba(10,10,10,.92)":SAVE.theme==="firefly"?"rgba(18,22,10,.45)":SAVE.theme==="deepsea"?"rgba(3,24,34,.45)":"rgba(42,26,68,.55)";ctx.fill();ctx.strokeStyle=SAVE.theme==="firefly"?"rgba(255,184,92,.22)":SAVE.theme==="deepsea"?"rgba(92,225,255,.22)":"rgba(255,255,255,.12)";ctx.lineWidth=1;ctx.stroke();
   for(let k=0;k<3;k++)for(let i=0;i<G.t.length;i++){
     const a=G.t[i],e=ease(a.in/.4);if(e<=0)continue;
     const sc=e*(1-.1*a.pop);ctx.save();ctx.translate(ox+(i%C+.5)*ts,oy+((i/C|0)+.5)*ts);ctx.scale(sc,sc);
@@ -1333,7 +1380,8 @@ const PG={
   const LETTERS={6:"U",8:"E",10:"L",12:"M",14:"N"};
   const lotus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c2.5 3 3.5 6 0 11-3.5-5-2.5-8 0-11z"/><path d="M12 15c-4-1-7-4-7-8 3.5.5 5.5 2.5 7 8z"/><path d="M12 15c4-1 7-4 7-8-3.5.5-5.5 2.5-7 8z"/><path d="M5 17c2.5 1.5 5 2 7 2s4.5-.5 7-2"/></svg>';
   const lgrid=Array.from({length:25},(_,i)=>{const ch=LETTERS[i];return`<div class="ltile${ch?" on":[0,4,16,20,24].includes(i)?" dk":""}">${ch?`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-label="${ch}">${PIPE_L[ch]}</svg>`:""}</div>`}).join("");
-  return`<div class="home"><div class="hcol"><div class="hd"><div class="hd-l">${av}<span class="gr">${gr}</span></div><button class="gpill" data-a="go:shop" aria-label="Open the shop"><b id="cn">${Wallet.get()}</b><span class="cdot">${coinSvg}</span></button></div><div class="hchips"><button class="hchip" data-a="daily" aria-label="Daily puzzle"><i>${svg(ICO.cal)}</i><span>Daily Puzzle</span></button><button class="hchip" data-a="watchad" aria-label="Free coins"><i>${svg(ICO.gift)}</i><span>Free Coins</span></button></div><div class="hmstage"><div class="lgrid" aria-hidden="true">${lgrid}</div></div><div class="dots" style="margin:6px 0 14px" role="img" aria-label="${dn} of ${n} levels completed in ${s[0]}"><b class="dline" style="width:${dn>1?Math.round(((dn-1)/Math.max(1,n-1))*100):0}%"></b>${Array.from({length:n},(_,i)=>`<i class="${i<dn?"on":i===dn?"cu":""}"></i>`).join("")}</div><button class="pri pri3d" data-a="continue"><b>${first?"START":"CONTINUE"}</b><small>Level ${L} \u25B6</small></button><button class="hzen" data-a="go:zen">${lotus}<span>ZEN MODE</span></button></div></div>`+nav("home")},
+  const hamb=(SAVE.theme==="firefly"||SAVE.theme==="deepsea")&&!Prefs.reduce()?`<div class="hamb" aria-hidden="true">${Array.from({length:SAVE.theme==="firefly"?14:16},(_,i)=>`<i style="left:${(i*137+17)%92+4}%;${SAVE.theme==="firefly"?`top:${(i*97+13)%82+8}%`:`bottom:-24px`};width:${SAVE.theme==="firefly"?6+(i%3)*3:6+(i%4)*4}px;height:${SAVE.theme==="firefly"?6+(i%3)*3:6+(i%4)*4}px;--d:${SAVE.theme==="firefly"?5+(i%4)*1.6:7+(i%5)*2.1}s;--dl:${-(i*.7).toFixed(1)}s"></i>`).join("")}</div>`:"";
+  return`<div class="home">${hamb}<div class="hcol"><div class="hd"><div class="hd-l">${av}<span class="gr">${gr}</span></div><button class="gpill" data-a="go:shop" aria-label="Open the shop"><b id="cn">${Wallet.get()}</b><span class="cdot">${coinSvg}</span></button></div><div class="hchips"><button class="hchip" data-a="daily" aria-label="Daily puzzle"><i>${svg(ICO.cal)}</i><span>Daily Puzzle</span></button><button class="hchip" data-a="watchad" aria-label="Free coins"><i>${svg(ICO.gift)}</i><span>Free Coins</span></button></div><div class="hmstage"><div class="lgrid" aria-hidden="true">${lgrid}</div></div><div class="dots" style="margin:6px 0 14px" role="img" aria-label="${dn} of ${n} levels completed in ${s[0]}"><b class="dline" style="width:${dn>1?Math.round(((dn-1)/Math.max(1,n-1))*100):0}%"></b>${Array.from({length:n},(_,i)=>`<i class="${i<dn?"on":i===dn?"cu":""}"></i>`).join("")}</div><button class="pri pri3d" data-a="continue"><b>${first?"START":"CONTINUE"}</b><small>Level ${L} \u25B6</small></button><button class="hzen" data-a="go:zen">${lotus}<span>ZEN MODE</span></button></div></div>`+nav("home")},
  levels:()=>`<div class="lvh"><button class="bk2" data-a="go:home" aria-label="Back to Home">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><h2>Levels</h2><span style="font-size:15px;font-weight:700;color:var(--gold);display:inline-flex;align-items:center;gap:4px;line-height:1;margin-right:10px">${Object.values(SAVE.stars).reduce((a,b)=>a+(b|0),0)}/240 <i style="font-style:normal;font-size:17px;line-height:1">\u2605</i></span>${coins("lc")}</div>`+SETS.map(([nm,a,b])=>`<div class="set"><b>${nm}</b><span>${done([nm,a,b])} of ${b-a+1} completed</span></div><div class="lg">`+Array.from({length:b-a+1},(_,i)=>{const l=a+i,s=SAVE.stars[l]|0,op=open(l);return`<button class="ln${op?"":" lk"}${l===Math.max(1,SAVE.lvl)?" cu":""}" data-a="lvl:${l}" aria-label="Level ${l}${op?"":", locked"}">${l}${op?`<small>${[1,2,3].map(k=>`<i class="${k<=s?"on":""}">\u2605</i>`).join("")}</small>`:`<small class="pl">${svg(ICO.lock)}</small>`}</button>`}).join("")+`</div>`).join("")+nav("levels"),
  shop:()=>{const itms=Shop.items(),th=itms.filter(x=>x.kind==="theme"),pk=itms.filter(x=>x.kind==="pack");
   const sw=id=>id==="theme:bw"?"linear-gradient(135deg,#000 50%,#fff 50%)":id==="theme:firefly"?"linear-gradient(135deg,#1E2414 50%,#FFB85C 50%)":id==="theme:deepsea"?"linear-gradient(135deg,#073545 50%,#5CE1FF 50%)":"linear-gradient(135deg,#2E1A55 50%,#C9B8FF 50%)";
