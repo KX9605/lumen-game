@@ -71,3 +71,50 @@
 - **Daily Speedrun Leaderboard** via Supabase (1 shared board per day, shareable completion card)
 - **2–3 New Minimalist Themes** to reward long-term play & fuel coin packs
 - **Reels / TikTok Hooks:** Short satisfying B&W "one-tap completes the whole circuit" clips (no paid ads required)
+
+
+---
+
+## Economy Pacing, Rewarded Ads & Pre-Launch Controls (Added 2026-12-31)
+
+- **Theme Price & Earn Time Estimate (`1,500` coins/theme):**
+  - Avg casual player (~3–4 levels/day ≈ `60` coins + 1 Daily Puzzle `40` coins + 1–2 rewarded ads `30–60` coins) ≈ **`130–160` coins/day**.
+  - Estimated time to unlock 1 theme for free: **`~10–12` days** with ads, or **`~17–20` days** without ads.
+- **Daily Puzzle:** Strictly **`1` per day**, suggested reward **`40` coins** (~2× a normal level) to build daily retention without inflating the economy.
+- **Rewarded Ads Cap:** Target **`3` ads/day** (instead of `5`) to protect coin-pack & Lumen Plus margins.
+- **Ad Button Copy:** Use honest labeling — e.g., **`Watch Ad (+30)`** or **`Free Coins · Ad`** with a small video/gift icon so players never feel misled.
+- **Ad Mediation:** Use a mediation SDK (**AdMob Mediation**, **AppLovin MAX**, or **Unity LevelPlay**) so multiple ad networks bid in real time for the highest **eCPM** (payout per 1,000 ad views).
+- **High-Intent Optional Ad Moments:**
+  1. Out of hints → *"+1 Hint (Ad)"*
+  2. Out of undos → *"+2 Undos (Ad)"*
+  3. Level win screen → *"2× Coins (Ad)"*
+  4. Daily Shop/Home bonus → *"Watch Ad (+30)"*
+- **Zen Mode Hybrid Option:** Keep small boards (`3×4`, `4×5`) free; consider unlocking large/custom boards (`5×6` → `7×9`) with **Lumen Plus** for extra ongoing value.
+- **Pre-Launch Controllables:**
+  - `CFG.econ` values (rewards, prices, daily ad cap).
+  - `CFG.features` A/B toggles.
+  - Analytics event hooks (`level_complete`, `daily_complete`, `ad_watched`, `shop_open`, `paywall_view`, `purchase_success`, `theme_equip`).
+
+
+---
+
+## Behavioral Limited-Time Offer (Added 2027-01-01)
+
+- **Trigger (Intent-Based, Not Day 1):**
+  - Only surface after proven engagement + buying intent (e.g., `3+` play sessions **and** clicked **Lumen Plus** at least once *or* lingered near locked themes `2+` times).
+- **Guardrails (Trust & Margin):**
+  - **Real one-time timer** (e.g., `24` hours stored via `offerExpiresAt` — never resets when expired, no fake urgency).
+  - **Modest, believable discount** (`25–30%` off, e.g., `\$3.99 → \$2.99`, *or* extra starter hints/coins at full price) so full price still feels fair.
+  - Keep behind a **`CFG.features` toggle** to A/B test post-launch against real conversion metrics.
+
+
+---
+
+## Limited-Time Free Theme Trial (Endowment Effect — Added 2027-01-01)
+
+- **Why:** Letting players *actually play* with **Firefly Garden** or **Deep Sea** builds far stronger desire than a static Shop card — **without** cheapening your full price (`\$3.99` / `1,500` coins).
+- **Flow:**
+  1. Offer a **one-time `24h` (or `5`-level) free trial** of 1 locked theme after early activation (e.g., Level `6–10` or Session `2+`).
+  2. Show a clear, honest **`Trial · Xh left`** indicator while active so expiry never feels like a surprise ambush.
+  3. On expiry, smoothly revert to their previous theme with a calm prompt to unlock permanently at **full price** (Lumen Plus or `1,500` coins).
+- **Test later:** Reserve a `25%` off second-chance offer strictly for post-launch testing if real data shows high trial enjoyment but low full-price conversion.
